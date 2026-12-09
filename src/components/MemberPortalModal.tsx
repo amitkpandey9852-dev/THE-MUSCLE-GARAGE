@@ -15,6 +15,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { gymConfig } from '../config/gymConfig';
 import { buildWhatsAppUrl } from '../utils/enquiry';
 import {
@@ -84,8 +85,6 @@ export function MemberPortalModal({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const todayName = WEEKDAY_NAMES[new Date().getDay()];
 
@@ -412,19 +411,31 @@ export function MemberPortalModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Member Login Portal"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/85 p-4 backdrop-blur-md"
-    >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0C10]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
-          activeMember ? 'max-w-3xl' : 'max-w-md'
-        }`}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="member-portal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Member Login Portal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/85 p-4 backdrop-blur-md"
+        >
+          <motion.div
+            key="member-portal-dialog"
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+            onClick={(event) => event.stopPropagation()}
+            className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0C10]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl will-change-transform ${
+              activeMember ? 'max-w-3xl' : 'max-w-md'
+            }`}
+          >
         {activeMember ? (
           renderDashboard(activeMember)
         ) : (
@@ -542,7 +553,9 @@ export function MemberPortalModal({
             </form>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

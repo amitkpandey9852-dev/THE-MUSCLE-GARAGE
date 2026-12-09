@@ -15,6 +15,7 @@ import {
   getMembershipStatus,
   type GymMember,
 } from '../utils/gymStore';
+import { HolographicTiltCard } from './MotionPrimitives';
 
 interface VipMemberPassCardProps {
   member: GymMember;
@@ -275,8 +276,9 @@ export function VipMemberPassCard({ member }: VipMemberPassCardProps) {
 
   return (
     <div className="space-y-3">
-      {/* Metallic VIP Pass Surface */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[linear-gradient(135deg,#181820_0%,#0B0B10_52%,#1D0A12_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_50px_rgba(0,0,0,0.65)] sm:p-6">
+      {/* 3D Holographic Metallic VIP Pass Surface */}
+      <HolographicTiltCard glareTone="gold" maxTilt={8}>
+        <div className="relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[linear-gradient(135deg,#181820_0%,#0B0B10_52%,#1D0A12_100%)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_50px_rgba(0,0,0,0.65)] sm:p-6">
         {/* Top illuminated crimson-gold edge bar */}
         <div
           aria-hidden="true"
@@ -394,6 +396,7 @@ export function VipMemberPassCard({ member }: VipMemberPassCardProps) {
           </div>
         </div>
       </div>
+      </HolographicTiltCard>
 
       {/* Download & Screenshot-Ready Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">

@@ -15,6 +15,7 @@ import {
   type LeaderboardEntry,
   type LiftExercise,
 } from '../utils/gymStore';
+import { HolographicTiltCard } from './MotionPrimitives';
 import { RevealOnScroll } from './RevealOnScroll';
 
 type LeaderboardFilter = 'All Lifts' | LiftExercise;
@@ -220,67 +221,76 @@ export function LeaderboardSection({
                 const podiumOrder =
                   topThree.length === 3 ? theme.orderClass : '';
 
+                const glareTone =
+                  rank === 1 ? 'gold' : rank === 2 ? 'silver' : 'bronze';
+
                 return (
-                  <div
+                  <HolographicTiltCard
                     key={entry.id}
-                    className={`flex rounded-2xl p-[1.5px] transition-all duration-300 ${theme.borderGradient} ${theme.glowShadow} ${podiumOrder}`}
+                    glareTone={glareTone}
+                    maxTilt={7.5}
+                    className={`flex ${podiumOrder}`}
                   >
-                    <article
-                      className={`relative flex w-full flex-col justify-between overflow-hidden rounded-[15px] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl sm:p-7 ${theme.innerBg}`}
+                    <div
+                      className={`flex w-full rounded-2xl p-[1.5px] transition-shadow duration-300 ${theme.borderGradient} ${theme.glowShadow}`}
                     >
-                      {/* Corner metallic glow */}
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full blur-2xl ${theme.ambientSpot}`}
-                      />
+                      <article
+                        className={`relative flex w-full flex-col justify-between overflow-hidden rounded-[15px] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl sm:p-7 ${theme.innerBg}`}
+                      >
+                        {/* Corner metallic glow */}
+                        <div
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full blur-2xl ${theme.ambientSpot}`}
+                        />
 
-                      <div className="relative">
-                        {/* Rank Crown/Medal Badge + Exercise */}
-                        <div className="flex items-center justify-between gap-3">
-                          <span
-                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[10px] font-bold tracking-[0.14em] uppercase ${theme.badgeBg}`}
-                          >
-                            <RankIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{theme.rankTag}</span>
-                          </span>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                            {entry.exercise}
-                          </span>
+                        <div className="relative">
+                          {/* Rank Crown/Medal Badge + Exercise */}
+                          <div className="flex items-center justify-between gap-3">
+                            <span
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[10px] font-bold tracking-[0.14em] uppercase ${theme.badgeBg}`}
+                            >
+                              <RankIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{theme.rankTag}</span>
+                            </span>
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                              {entry.exercise}
+                            </span>
+                          </div>
+
+                          {/* Lifter Name */}
+                          <h3 className="font-display heading-metallic mt-5 text-4xl tracking-wide sm:text-[2.6rem]">
+                            {entry.memberName}
+                          </h3>
+
+                          {/* Metallic Max Weight + Reps */}
+                          <div className="mt-4 flex items-baseline gap-2.5 border-y border-white/[0.08] py-4">
+                            <span
+                              className={`font-display tabular-nums text-6xl tracking-wide ${theme.weightGradient}`}
+                            >
+                              {entry.weightKg} kg
+                            </span>
+                            <span className="tabular-nums text-xs font-semibold tracking-wide text-[#D4D4D8]">
+                              · {entry.reps}
+                            </span>
+                          </div>
                         </div>
 
-                        {/* Lifter Name */}
-                        <h3 className="font-display heading-metallic mt-5 text-4xl tracking-wide sm:text-[2.6rem]">
-                          {entry.memberName}
-                        </h3>
-
-                        {/* Metallic Max Weight + Reps */}
-                        <div className="mt-4 flex items-baseline gap-2.5 border-y border-white/[0.08] py-4">
-                          <span
-                            className={`font-display tabular-nums text-6xl tracking-wide ${theme.weightGradient}`}
-                          >
-                            {entry.weightKg} kg
+                        {/* Coach Verification Footer */}
+                        <div className="relative mt-5 flex items-center justify-between gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
+                            <ShieldCheck
+                              className="h-4 w-4 shrink-0 text-emerald-400"
+                              aria-hidden="true"
+                            />
+                            <span>Verified by {entry.verifiedBy}</span>
                           </span>
-                          <span className="tabular-nums text-xs font-semibold tracking-wide text-[#D4D4D8]">
-                            · {entry.reps}
+                          <span className="text-[11px] text-[#71717A]">
+                            {entry.monthLabel}
                           </span>
                         </div>
-                      </div>
-
-                      {/* Coach Verification Footer */}
-                      <div className="relative mt-5 flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
-                          <ShieldCheck
-                            className="h-4 w-4 shrink-0 text-emerald-400"
-                            aria-hidden="true"
-                          />
-                          <span>Verified by {entry.verifiedBy}</span>
-                        </span>
-                        <span className="text-[11px] text-[#71717A]">
-                          {entry.monthLabel}
-                        </span>
-                      </div>
-                    </article>
-                  </div>
+                      </article>
+                    </div>
+                  </HolographicTiltCard>
                 );
               })}
             </div>

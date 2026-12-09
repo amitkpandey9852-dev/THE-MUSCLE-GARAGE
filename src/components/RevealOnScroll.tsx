@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { motion } from 'motion/react';
 
 interface RevealOnScrollProps {
   children: ReactNode;
@@ -6,55 +7,30 @@ interface RevealOnScrollProps {
   delayMs?: number;
 }
 
+const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 /**
- * Subtle fade-up reveal wrapper triggered once as sections enter the viewport.
- * Respects prefers-reduced-motion and falls back to visible if IntersectionObserver
- * is unavailable so content is never hidden.
+ * Hardware-accelerated Framer Motion scroll reveal wrapper triggered once
+ * as sections enter the viewport. Automatically honors MotionConfig reducedMotion="user".
  */
 export function RevealOnScroll({
   children,
   className = '',
   delayMs = 0,
 }: RevealOnScrollProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-
-    if (
-      typeof window === 'undefined' ||
-      typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <div
-      ref={ref}
-      style={delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`reveal-section ${visible ? 'reveal-visible' : ''} ${className}`}
+    <motion.div
+      initial={{ opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{
+        duration: 0.68,
+        delay: delayMs / 1000,
+        ease: EDITORIAL_EASE,
+      }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

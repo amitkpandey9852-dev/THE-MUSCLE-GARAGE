@@ -19,6 +19,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { gymConfig } from '../config/gymConfig';
 
 type CoachMode = 'diet' | 'workout';
@@ -374,37 +375,57 @@ export function DietCoachDrawer({
   return (
     <>
       {/* Sleek Floating "AI Coach" Button (cleanly positioned above mobile bottom bar) */}
-      {!isOpen && (
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label="Open AI Diet & Workout Coach"
-          className="fixed bottom-20 right-4 z-40 inline-flex min-h-[48px] cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border border-white/15 bg-[#0C0C10]/85 pl-2.5 pr-4 text-xs font-semibold text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_34px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-all duration-200 hover:border-[#E11D48]/60 hover:bg-[#121218] hover:shadow-[0_0_30px_rgba(225,29,72,0.34)] active:scale-[0.98] md:bottom-6 md:right-6 md:text-sm"
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E11D48] text-white shadow-[0_0_18px_rgba(225,29,72,0.55)]">
-            {coachMode === 'workout' ? (
-              <Dumbbell className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Utensils className="h-4 w-4" aria-hidden="true" />
-            )}
-          </span>
-          <span>AI Fitness Coach</span>
-        </button>
-      )}
-
-      {/* Responsive Chat Drawer */}
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="AI Diet & Workout Coach"
-          onClick={onClose}
-          className="fixed inset-0 z-50 flex justify-end bg-[#050507]/80 backdrop-blur-md"
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.08] bg-[#050507]/95 shadow-2xl backdrop-blur-xl"
+      <AnimatePresence>
+        {!isOpen && (
+          <motion.button
+            key="ai-coach-fab"
+            type="button"
+            initial={{ opacity: 0, scale: 0.9, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 12 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+            onClick={onOpen}
+            aria-label="Open AI Diet & Workout Coach"
+            className="fixed bottom-20 right-4 z-40 inline-flex min-h-[48px] cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border border-white/15 bg-[#0C0C10]/85 pl-2.5 pr-4 text-xs font-semibold text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_34px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-colors duration-200 hover:border-[#E11D48]/60 hover:bg-[#121218] hover:shadow-[0_0_30px_rgba(225,29,72,0.34)] md:bottom-6 md:right-6 md:text-sm"
           >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E11D48] text-white shadow-[0_0_18px_rgba(225,29,72,0.55)]">
+              {coachMode === 'workout' ? (
+                <Dumbbell className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Utensils className="h-4 w-4" aria-hidden="true" />
+              )}
+            </span>
+            <span>AI Fitness Coach</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* Responsive Chat Drawer with Spring Physics */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="ai-coach-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="AI Diet & Workout Coach"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={onClose}
+            className="fixed inset-0 z-50 flex justify-end bg-[#050507]/80 backdrop-blur-md"
+          >
+            <motion.div
+              key="ai-coach-panel"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 340, damping: 34 }}
+              onClick={(event) => event.stopPropagation()}
+              className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.08] bg-[#050507]/95 shadow-2xl backdrop-blur-xl will-change-transform"
+            >
             {/* Drawer Header */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0C0C10]/90 px-4 py-3.5 backdrop-blur-md sm:px-5">
               <div className="min-w-0">
@@ -900,9 +921,10 @@ export function DietCoachDrawer({
                 General fitness &amp; nutrition guidance only — consult a doctor for medical conditions or injuries.
               </p>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { Check, Crown, MessageCircle } from 'lucide-react';
 import { gymConfig, type MembershipPlan } from '../config/gymConfig';
 import { buildWhatsAppUrl, formatInr } from '../utils/enquiry';
+import { HolographicTiltCard } from './MotionPrimitives';
 import { RevealOnScroll } from './RevealOnScroll';
 
 interface PlansSectionProps {
@@ -59,17 +60,20 @@ export function PlansSection({ onSelectPlanForTrial }: PlansSectionProps) {
 
             if (plan.featured) {
               return (
-                <div
+                <HolographicTiltCard
                   key={plan.id}
-                  className="relative flex rounded-2xl bg-gradient-to-br from-[#E11D48] via-amber-400/75 to-[#E11D48]/35 p-[1.5px] shadow-[0_22px_60px_rgba(225,29,72,0.28),0_0_40px_rgba(251,191,36,0.12)] transition-all duration-300 hover:shadow-[0_26px_70px_rgba(225,29,72,0.38),0_0_50px_rgba(251,191,36,0.18)] lg:-translate-y-3 lg:scale-[1.02]"
+                  glareTone="gold"
+                  maxTilt={7.5}
+                  className="flex lg:-translate-y-3 lg:scale-[1.02]"
                 >
-                  {/* Illuminated Most Popular VIP Badge */}
-                  <div className="absolute -top-3.5 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-amber-500 px-4 py-1 text-[10px] font-bold tracking-[0.18em] text-white uppercase shadow-[0_6px_22px_rgba(225,29,72,0.55)]">
-                    <Crown className="h-3 w-3" aria-hidden="true" />
-                    <span>Most Popular</span>
-                  </div>
+                  <div className="relative flex w-full rounded-2xl bg-gradient-to-br from-[#E11D48] via-amber-400/75 to-[#E11D48]/35 p-[1.5px] shadow-[0_22px_60px_rgba(225,29,72,0.28),0_0_40px_rgba(251,191,36,0.12)] transition-shadow duration-300 hover:shadow-[0_26px_70px_rgba(225,29,72,0.38),0_0_50px_rgba(251,191,36,0.18)]">
+                    {/* Illuminated Most Popular VIP Badge */}
+                    <div className="absolute -top-3.5 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-amber-500 px-4 py-1 text-[10px] font-bold tracking-[0.18em] text-white uppercase shadow-[0_6px_22px_rgba(225,29,72,0.55)]">
+                      <Crown className="h-3 w-3" aria-hidden="true" />
+                      <span>Most Popular</span>
+                    </div>
 
-                  <article className="relative flex w-full flex-col justify-between overflow-hidden rounded-[15px] bg-gradient-to-b from-[#151117] via-[#0E0C12] to-[#09090D] p-6 pt-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] sm:p-7 sm:pt-9">
+                    <article className="relative flex w-full flex-col justify-between overflow-hidden rounded-[15px] bg-gradient-to-b from-[#151117] via-[#0E0C12] to-[#09090D] p-6 pt-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] sm:p-7 sm:pt-9">
                     {/* Subtle metallic diagonal sheen */}
                     <div
                       aria-hidden="true"
@@ -141,16 +145,20 @@ export function PlansSection({ onSelectPlanForTrial }: PlansSectionProps) {
                         <span>Ask about {plan.name} on WhatsApp</span>
                       </a>
                     </div>
-                  </article>
-                </div>
+                    </article>
+                  </div>
+                </HolographicTiltCard>
               );
             }
 
             return (
-              <article
+              <HolographicTiltCard
                 key={plan.id}
-                className="lux-card lux-card-hover relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-b from-[#111116]/90 to-[#0A0A0E]/90 p-6 sm:p-7"
+                glareTone="crimson"
+                maxTilt={6.5}
+                className="flex"
               >
+                <article className="lux-card lux-card-hover relative flex w-full flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-b from-[#111116]/90 to-[#0A0A0E]/90 p-6 sm:p-7">
                 <div>
                   <div className="flex items-center justify-between gap-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#71717A]">
                     <span>Club Pass · {passNumber}</span>
@@ -210,6 +218,7 @@ export function PlansSection({ onSelectPlanForTrial }: PlansSectionProps) {
                   </a>
                 </div>
               </article>
+              </HolographicTiltCard>
             );
           })}
         </div>

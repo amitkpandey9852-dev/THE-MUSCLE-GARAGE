@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, HelpCircle } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { gymConfig } from '../config/gymConfig';
 import { RevealOnScroll } from './RevealOnScroll';
 
@@ -43,7 +44,8 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 /**
- * Compact 5-question FAQ Accordion placed directly above the Contact & Free Trial section.
+ * Compact 5-question FAQ Accordion with Framer Motion spring physics
+ * placed directly above the Contact & Free Trial section.
  */
 export function FaqSection() {
   const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0].id);
@@ -101,39 +103,41 @@ export function FaqSection() {
                         {item.question}
                       </span>
                     </span>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${
+                    <motion.span
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
                         isOpen
                           ? 'border-[#E11D48]/50 bg-[#E11D48]/15 text-[#E11D48]'
                           : 'border-white/10 bg-white/[0.03] text-[#A1A1AA]'
                       }`}
                     >
-                      <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </span>
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    </motion.span>
                   </button>
                 </h3>
 
-                <div
-                  id={panelId}
-                  role="region"
-                  aria-labelledby={buttonId}
-                  className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out ${
-                    isOpen
-                      ? 'grid-rows-[1fr] opacity-100'
-                      : 'grid-rows-[0fr] opacity-0'
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <p className="px-5 pb-5 pl-12 text-xs leading-relaxed text-[#A1A1AA] sm:px-7 sm:pb-6 sm:pl-14 sm:text-sm">
-                      {item.answer}
-                    </p>
-                  </div>
-                </div>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{
+                        height: { type: 'spring', stiffness: 320, damping: 32 },
+                        opacity: { duration: 0.22 },
+                      }}
+                      className="overflow-hidden"
+                    >
+                      <p className="px-5 pb-5 pl-12 text-xs leading-relaxed text-[#A1A1AA] sm:px-7 sm:pb-6 sm:pl-14 sm:text-sm">
+                        {item.answer}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}

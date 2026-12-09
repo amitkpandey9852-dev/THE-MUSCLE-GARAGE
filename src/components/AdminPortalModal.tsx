@@ -22,6 +22,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { gymConfig } from '../config/gymConfig';
 import { normalizeIndianPhone } from '../utils/enquiry';
 import {
@@ -156,8 +157,6 @@ export function AdminPortalModal({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const handlePinSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -332,19 +331,31 @@ export function AdminPortalModal({
     newPhoneDigits.length === 10 ? newPhoneDigits.slice(-4) : null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Admin Management Panel"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/85 p-3 backdrop-blur-md sm:p-4"
-    >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0C10]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
-          isAuthenticated ? 'max-h-[92vh] max-w-5xl' : 'max-w-md'
-        }`}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="admin-portal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin Management Panel"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/85 p-3 backdrop-blur-md sm:p-4"
+        >
+          <motion.div
+            key="admin-portal-dialog"
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+            onClick={(event) => event.stopPropagation()}
+            className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0C10]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl will-change-transform ${
+              isAuthenticated ? 'max-h-[92vh] max-w-5xl' : 'max-w-md'
+            }`}
+          >
         {!isAuthenticated ? (
           <div>
             <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-6">
@@ -1641,7 +1652,9 @@ export function AdminPortalModal({
             </div>
           </>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
