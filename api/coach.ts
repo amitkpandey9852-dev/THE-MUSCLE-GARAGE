@@ -1,5 +1,6 @@
+import { Buffer } from 'node:buffer';
 import process from 'node:process';
-import { GoogleGenAI, type Content } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, type Content } from '@google/genai';
 
 type CoachMode = 'diet' | 'workout';
 type DietType = 'veg' | 'non-veg';
@@ -41,7 +42,10 @@ interface VercelResponse {
   end: () => void;
 }
 
-const MODEL_NAME = 'gemini-2.5-flash';
+const MODEL_ATTEMPTS: Array<{ model: string; useThinkingLow: boolean }> = [
+  { model: 'gemini-4-hydrogen', useThinkingLow: true },
+  { model: 'gemini-3.1-flash-lite', useThinkingLow: false },
+];
 
 const VALID_MODES = new Set<CoachMode>(['diet', 'workout']);
 const VALID_DIET_TYPES = new Set<DietType>(['veg', 'non-veg']);
@@ -103,7 +107,13 @@ function getClientIp(req: VercelRequest): string {
 
 function parsePayload(raw: unknown): { data?: CoachPayload; error?: string } {
   let bodyObj: unknown = raw;
-  if (typeof raw === 'string') {
+  if (Buffer.isBuffer(raw)) {
+    try {
+      bodyObj = JSON.parse(raw.toString('utf8'));
+    } catch {
+      return { error: 'Invalid JSON request body.' };
+    }
+  } else if (typeof raw === 'string') {
     try {
       bodyObj = JSON.parse(raw);
     } catch {
@@ -284,9 +294,70 @@ function buildSystemInstruction(req: CoachPayload): string {
   ].join('\n');
 }
 
+function sanitizeHistory(history: ChatHistoryItem[]): Content[] {
+  const contents: Content[] = [];
+  for (const item of history) {
+    if (contents.length === 0 && item.role !== 'user') {
+      continue;
+    }
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === item.role) {
+      contents[contents.length - 1] = {
+        role: item.role,
+        parts: [{ text: item.text }],
+      };
+      continue;
+    }
+    contents.push({
+      role: item.role,
+      parts: [{ text: item.text }],
+    });
+  }
+  if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+    contents.pop();
+  }
+  return contents;
+}
+
+function getErrorStatus(err: unknown): number | undefined {
+  if (err && typeof err === 'object' && 'status' in err) {
+    const s = (err as { status?: unknown }).status;
+    if (typeof s === 'number') return s;
+  }
+  return undefined;
+}
+
+function isRetryableError(err: unknown): boolean {
+  const status = getErrorStatus(err);
+  if (
+    status === 404 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  ) {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return (
+    msg.includes('503') ||
+    msg.includes('500') ||
+    msg.includes('404') ||
+    msg.includes('429') ||
+    msg.includes('NOT_FOUND') ||
+    msg.includes('UNAVAILABLE') ||
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('ECONNRESET') ||
+    msg.includes('ETIMEDOUT') ||
+    msg.includes('fetch failed')
+  );
+}
+
 /**
  * Standard Vercel Serverless Function at `/api/coach`.
- * Powered by @google/genai using `process.env.GEMINI_API_KEY` and `gemini-2.5-flash`.
+ * Powered by @google/genai using `process.env.GEMINI_API_KEY` with automatic fallback
+ * from `gemini-4-hydrogen` to `gemini-3.1-flash-lite`.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
@@ -335,61 +406,94 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   const contents: Content[] = [
-    ...parsed.data.history.map((item) => ({
-      role: item.role,
-      parts: [{ text: item.text }],
-    })),
+    ...sanitizeHistory(parsed.data.history),
     {
       role: 'user',
       parts: [{ text: parsed.data.message }],
     },
   ];
 
-  try {
-    const response = await ai.models.generateContent({
-      model: MODEL_NAME,
-      contents,
-      config: {
-        systemInstruction: buildSystemInstruction(parsed.data),
-      },
-    });
+  const systemInstruction = buildSystemInstruction(parsed.data);
+  let lastError: unknown = null;
 
-    const reply = (response.text ?? '').trim();
-    if (!reply) {
-      res.status(502).json({
-        error: 'The AI Fitness Coach returned an empty reply. Please try again.',
-      });
-      return;
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 650 * pass));
     }
 
-    res.status(200).json({ reply });
-  } catch (err: unknown) {
-    const raw = err instanceof Error ? err.message : String(err ?? '');
-    if (raw.includes('API_KEY_INVALID') || raw.includes('400')) {
-      res.status(500).json({
-        error:
-          'GEMINI_API_KEY appears invalid. Please verify your key in Vercel Environment Variables.',
-      });
-      return;
-    }
-    if (raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
-      res.status(403).json({
-        error:
-          'Gemini API access was denied. Please check your GEMINI_API_KEY permissions.',
-      });
-      return;
-    }
-    if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
-      res.status(429).json({
-        error:
-          'The AI Fitness Coach is busy right now (rate limit reached). Please wait a moment and try again.',
-      });
-      return;
+    for (let i = 0; i < MODEL_ATTEMPTS.length; i++) {
+      const { model, useThinkingLow } = MODEL_ATTEMPTS[i];
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config: useThinkingLow
+            ? {
+                systemInstruction,
+                thinkingConfig: {
+                  thinkingLevel: ThinkingLevel.LOW,
+                },
+              }
+            : {
+                systemInstruction,
+              },
+        });
+
+        const reply = (response.text ?? '').trim();
+        if (!reply) {
+          lastError = new Error(`Model ${model} returned an empty reply.`);
+          continue;
+        }
+
+        res.status(200).json({ reply });
+        return;
+      } catch (err: unknown) {
+        lastError = err;
+        const errStatus = getErrorStatus(err);
+        const errMsg = err instanceof Error ? err.message : String(err ?? '');
+        console.error(
+          `[Vercel /api/coach] ${model} failed (${errStatus ?? 'unknown'}):`,
+          errMsg.slice(0, 240)
+        );
+        if (isRetryableError(err)) {
+          continue;
+        }
+        break;
+      }
     }
 
-    res.status(502).json({
-      error:
-        'Could not reach the AI Fitness Coach right now. Please try again in a few seconds.',
-    });
+    if (lastError && !isRetryableError(lastError)) {
+      break;
+    }
   }
+
+  const status = getErrorStatus(lastError);
+  const raw = lastError instanceof Error ? lastError.message : String(lastError ?? '');
+
+  if (raw.includes('API_KEY_INVALID') || raw.includes('API key not valid')) {
+    res.status(500).json({
+      error:
+        'GEMINI_API_KEY appears invalid. Please verify your key in Vercel Environment Variables.',
+    });
+    return;
+  }
+  if (status === 403 || raw.includes('PERMISSION_DENIED')) {
+    res.status(403).json({
+      error:
+        'Gemini API access was denied. Please check your GEMINI_API_KEY permissions.',
+    });
+    return;
+  }
+  if (status === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
+    res.status(429).json({
+      error:
+        'The AI Fitness Coach is busy right now (rate limit reached). Please wait a moment and try again.',
+    });
+    return;
+  }
+
+  res.status(502).json({
+    error:
+      'Could not reach the AI Fitness Coach right now. Please try again in a few seconds.',
+  });
 }

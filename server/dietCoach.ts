@@ -1,5 +1,5 @@
 import process from 'node:process';
-import { GoogleGenAI, type Content } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, type Content } from '@google/genai';
 
 export type CoachMode = 'diet' | 'workout';
 export type DietType = 'veg' | 'non-veg';
@@ -267,37 +267,91 @@ function buildSystemInstruction(req: DietCoachRequest): string {
     : buildDietSystemInstruction(req);
 }
 
+function sanitizeHistory(history: DietChatHistoryItem[]): Content[] {
+  const contents: Content[] = [];
+  for (const item of history) {
+    // Ensure contents starts with a 'user' turn and strictly alternates user/model
+    if (contents.length === 0 && item.role !== 'user') {
+      continue;
+    }
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === item.role) {
+      // Replace consecutive same-role turn with the latest one
+      contents[contents.length - 1] = {
+        role: item.role,
+        parts: [{ text: item.text }],
+      };
+      continue;
+    }
+    contents.push({
+      role: item.role,
+      parts: [{ text: item.text }],
+    });
+  }
+  // Drop trailing 'user' turn because the new incoming message is also a 'user' turn
+  if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+    contents.pop();
+  }
+  return contents;
+}
+
+function getErrorStatus(err: unknown): number | undefined {
+  if (err && typeof err === 'object' && 'status' in err) {
+    const s = (err as { status?: unknown }).status;
+    if (typeof s === 'number') return s;
+  }
+  return undefined;
+}
+
 function isRetryableError(err: unknown): boolean {
+  const status = getErrorStatus(err);
+  if (status === 404 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
   const msg = err instanceof Error ? err.message : String(err ?? '');
   return (
     msg.includes('503') ||
     msg.includes('500') ||
+    msg.includes('404') ||
+    msg.includes('429') ||
+    msg.includes('NOT_FOUND') ||
     msg.includes('UNAVAILABLE') ||
-    msg.includes('ECONNRESET')
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('ECONNRESET') ||
+    msg.includes('ETIMEDOUT') ||
+    msg.includes('fetch failed')
   );
 }
 
 function mapGeminiError(err: unknown): { status: number; message: string } {
+  const status = getErrorStatus(err);
   const raw = err instanceof Error ? err.message : String(err ?? '');
-  if (raw.includes('API_KEY_INVALID') || raw.includes('400')) {
+  if (raw.includes('API_KEY_INVALID') || raw.includes('API key not valid')) {
     return {
       status: 500,
       message:
         'Gemini API key appears invalid. Please check GEMINI_API_KEY in Settings > Secrets.',
     };
   }
-  if (raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+  if (status === 403 || raw.includes('PERMISSION_DENIED')) {
     return {
       status: 403,
       message:
         'Gemini API access was denied. Please check GEMINI_API_KEY in Settings > Secrets.',
     };
   }
-  if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
+  if (status === 429 || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
       message:
         'The AI Coach is busy right now (rate limit reached). Please wait a moment and try again.',
+    };
+  }
+  if (status === 404 || raw.includes('NOT_FOUND')) {
+    return {
+      status: 502,
+      message:
+        'The AI model is temporarily unavailable. Please try again in a moment.',
     };
   }
   return {
@@ -307,8 +361,10 @@ function mapGeminiError(err: unknown): { status: number; message: string } {
   };
 }
 
-const PRIMARY_MODEL = 'gemini-2.5-flash';
-const FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+const MODEL_ATTEMPTS: Array<{ model: string; useThinkingLow: boolean }> = [
+  { model: 'gemini-4-hydrogen', useThinkingLow: true },
+  { model: 'gemini-3.1-flash-lite', useThinkingLow: false },
+];
 
 export async function generateDietCoachReply(
   req: DietCoachRequest
@@ -323,10 +379,7 @@ export async function generateDietCoachReply(
   }
 
   const contents: Content[] = [
-    ...req.history.map((item) => ({
-      role: item.role,
-      parts: [{ text: item.text }],
-    })),
+    ...sanitizeHistory(req.history),
     {
       role: 'user',
       parts: [{ text: req.message }],
@@ -335,35 +388,51 @@ export async function generateDietCoachReply(
 
   const systemInstruction = buildSystemInstruction(req);
 
-  const models = [PRIMARY_MODEL, FALLBACK_MODEL];
-
   let lastError: unknown = null;
 
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i];
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction,
-        },
-      });
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 650 * pass));
+    }
 
-      const text = (response.text ?? '').trim();
-      if (!text) {
-        return {
-          status: 502,
-          error: 'The AI Coach returned an empty reply. Please try again.',
-        };
+    for (let i = 0; i < MODEL_ATTEMPTS.length; i++) {
+      const { model, useThinkingLow } = MODEL_ATTEMPTS[i];
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config: useThinkingLow
+            ? {
+                systemInstruction,
+                thinkingConfig: {
+                  thinkingLevel: ThinkingLevel.LOW,
+                },
+              }
+            : {
+                systemInstruction,
+              },
+        });
+
+        const text = (response.text ?? '').trim();
+        if (!text) {
+          lastError = new Error(`Model ${model} returned an empty response.`);
+          continue;
+        }
+        return { reply: text };
+      } catch (err: unknown) {
+        lastError = err;
+        const errStatus = getErrorStatus(err);
+        const errMsg = err instanceof Error ? err.message : String(err ?? '');
+        console.error(
+          `[AI Coach] ${model} failed (${errStatus ?? 'unknown'}):`,
+          errMsg.slice(0, 240)
+        );
+        if (isRetryableError(err)) {
+          continue;
+        }
+        const mappedImmediate = mapGeminiError(err);
+        return { status: mappedImmediate.status, error: mappedImmediate.message };
       }
-      return { reply: text };
-    } catch (err: unknown) {
-      lastError = err;
-      if (i < models.length - 1 && isRetryableError(err)) {
-        continue;
-      }
-      break;
     }
   }
 
