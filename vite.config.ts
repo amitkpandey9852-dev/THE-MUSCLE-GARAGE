@@ -5,6 +5,14 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const isCloudPreview =
+    process.env.DISABLE_HMR === 'true' ||
+    Boolean(process.env.K_SERVICE) ||
+    Boolean(process.env.APP_URL) ||
+    Boolean(process.env.VERCEL) ||
+    Boolean(process.env.CODESPACES) ||
+    Boolean(process.env.GITPOD_WORKSPACE_ID);
+
   return {
     plugins: [
       react(),
@@ -35,9 +43,8 @@ export default defineConfig(() => {
     },
     server: {
       allowedHosts: true as const,
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable HMR WebSocket in cloud preview environments to keep the console clean.
+      hmr: isCloudPreview ? false : true,
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },

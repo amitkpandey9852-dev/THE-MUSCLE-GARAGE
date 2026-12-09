@@ -99,143 +99,6 @@ function writeSessionCount(count: number): void {
   }
 }
 
-const NOT_CONFIGURED_MESSAGE =
-  'AI Fitness Coach is not configured yet. Add GEMINI_API_KEY in Vercel Project Settings → Environment Variables and redeploy (or set VITE_GEMINI_API_KEY for static previews).';
-
-interface FallbackPayload {
-  mode: CoachMode;
-  dietType: DietType;
-  goal: DietGoal;
-  style: DietStyle;
-  experience: WorkoutExperience;
-  daysPerWeek: WorkoutDaysPerWeek;
-  workoutGoal: WorkoutGoal;
-  message: string;
-  history: Array<{ role: 'user' | 'model'; text: string }>;
-  memberName?: string;
-}
-
-function buildStaticFallbackSystemInstruction(payload: FallbackPayload): string {
-  const memberGreeting = payload.memberName
-    ? `You are speaking with gym member ${payload.memberName}.`
-    : 'You are speaking with a visitor or member of THE MUSCLE GARAGE.';
-
-  if (payload.mode === 'workout') {
-    return [
-      'You are the official AI Workout Planner for THE MUSCLE GARAGE — a gym in RajaBazar, Surajgarha led by Head Coach Vicky.',
-      memberGreeting,
-      '',
-      'SELECTED WORKOUT PREFERENCES:',
-      `- Experience Level: ${payload.experience}`,
-      `- Training Frequency: ${payload.daysPerWeek} per week`,
-      `- Primary Goal: ${payload.workoutGoal}`,
-      '',
-      'WORKOUT COACHING RULES:',
-      '1. Provide a clear day-by-day workout split matching the selected frequency (keep Sunday as Rest & Recovery since the gym is open Monday–Saturday).',
-      '2. For each exercise, specify Sets × Reps, Rest Time, and a concise form tip.',
-      '3. Include a brief 5–8 minute warm-up and progressive overload advice tailored to the experience level.',
-      '4. Understand and reply naturally in English or Hinglish matching the user language.',
-      '5. Keep advice practical, injury-safe, and formatted with clean headings and bullet points.',
-    ].join('\n');
-  }
-
-  const strictDietRule =
-    payload.dietType === 'veg'
-      ? `STRICT DIET RULE — VEGETARIAN (VEG) ONLY:
-- NEVER suggest, mention, or recommend eggs, egg whites, omelette, chicken, fish, mutton, prawns, seafood, or any meat.
-- Build meals exclusively around practical Indian vegetarian foods: paneer, soya chunks/soya bhurji, curd/dahi, dal, rajma, chole, roasted chana, sattu, milk, oats, besan chilla, moong dal chilla, peanuts/peanut butter, tofu, whey/plant protein (optional), roti, rice, seasonal sabzi, and fruits.`
-      : `STRICT DIET RULE — NON-VEGETARIAN (NON-VEG):
-- Include whole eggs, egg whites, chicken breast/curry, or fish alongside everyday Indian staples like roti, rice, dal, curd, oats, roasted chana, and seasonal vegetables.`;
-
-  return [
-    'You are the official AI Diet & Fitness Coach for THE MUSCLE GARAGE — a gym in RajaBazar, Surajgarha led by Head Coach Vicky.',
-    memberGreeting,
-    '',
-    'SELECTED USER PREFERENCES:',
-    `- Diet Type: ${payload.dietType === 'veg' ? 'Vegetarian (Strict Veg)' : 'Non-Vegetarian (Non-Veg)'}`,
-    `- Primary Goal: ${payload.goal}`,
-    `- Budget / Style: ${payload.style}`,
-    '',
-    strictDietRule,
-    '',
-    'COACHING & FORMATTING RULES:',
-    '1. When generating a daily diet plan, structure it clearly into 7 Indian meal slots: Early Morning, Breakfast, Pre-Workout, Post-Workout, Lunch, Evening Snack, and Dinner.',
-    '2. Include approximate daily total calories (kcal) and protein (grams), plus realistic portion sizes.',
-    '3. Understand and reply naturally in English or Hinglish matching the user language.',
-    '4. Respect monthly/daily budget constraints (e.g., ₹1500/month) with affordable Indian staples.',
-    '5. Keep answers practical, encouraging, safe, and scannable with clean headings and bullet points.',
-  ].join('\n');
-}
-
-function getStaticPreviewApiKey(): string {
-  const env = (
-    import.meta as unknown as { env?: Record<string, string | undefined> }
-  ).env;
-  const key = (env?.VITE_GEMINI_API_KEY ?? '').trim();
-  if (!key || key === 'MY_GEMINI_API_KEY') {
-    return '';
-  }
-  return key;
-}
-
-async function callStaticPreviewGemini(
-  apiKey: string,
-  payload: FallbackPayload
-): Promise<string> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-  const contents = [
-    ...payload.history.slice(-12).map((item) => ({
-      role: item.role === 'model' ? 'model' : 'user',
-      parts: [{ text: item.text }],
-    })),
-    {
-      role: 'user',
-      parts: [{ text: payload.message }],
-    },
-  ];
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: buildStaticFallbackSystemInstruction(payload) }],
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.55,
-        maxOutputTokens: 1600,
-      },
-    }),
-  });
-
-  const data = (await response.json().catch(() => ({}))) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-    error?: { message?: string };
-  };
-
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message ||
-        'Gemini API request failed in static preview mode. Please verify VITE_GEMINI_API_KEY.'
-    );
-  }
-
-  const reply = (data.candidates?.[0]?.content?.parts ?? [])
-    .map((part) => part.text ?? '')
-    .join('')
-    .trim();
-
-  if (!reply) {
-    throw new Error('Could not generate a coaching response. Please try again.');
-  }
-
-  return reply;
-}
-
 /**
  * Safely renders inline **bold** segments into React nodes (never uses raw HTML).
  */
@@ -408,89 +271,37 @@ export function DietCoachDrawer({
     setPrefillNotice(false);
     setIsLoading(true);
 
-    const requestPayload: FallbackPayload = {
-      mode: activeMode,
-      dietType,
-      goal,
-      style,
-      experience,
-      daysPerWeek,
-      workoutGoal,
-      message: trimmed,
-      history: historyForApi,
-      memberName,
-    };
-
     try {
-      let replyText = '';
-      let shouldTryStaticFallback = false;
+      const response = await fetch('/api/coach', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: activeMode,
+          dietType,
+          goal,
+          style,
+          experience,
+          daysPerWeek,
+          workoutGoal,
+          message: trimmed,
+          history: historyForApi,
+          memberName,
+        }),
+      });
 
-      try {
-        const response = await fetch('/api/coach', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestPayload),
-        });
+      const contentType = response.headers.get('content-type') || '';
+      const isJsonResponse = contentType.includes('application/json');
+      const data = isJsonResponse
+        ? ((await response.json().catch(() => ({}))) as {
+            reply?: string;
+            error?: string;
+          })
+        : {};
 
-        const contentType = response.headers.get('content-type') || '';
-        const isJsonResponse = contentType.includes('application/json');
-        const data = isJsonResponse
-          ? ((await response.json().catch(() => ({}))) as {
-              reply?: string;
-              error?: string;
-            })
-          : {};
-
-        if (response.ok && data.reply) {
-          replyText = data.reply;
-        } else if (
-          response.status === 404 ||
-          response.status === 405 ||
-          response.status === 503 ||
-          !isJsonResponse
-        ) {
-          // Static preview (no /api/coach route) or unconfigured server key
-          shouldTryStaticFallback = true;
-        } else {
-          setErrorMsg(
-            data.error ||
-              'Could not generate a response right now. Please try again.'
-          );
-          setIsLoading(false);
-          return;
-        }
-      } catch {
-        // Network error reaching /api/coach (e.g. static preview without serverless backend)
-        shouldTryStaticFallback = true;
-      }
-
-      if (!replyText && shouldTryStaticFallback) {
-        const staticApiKey = getStaticPreviewApiKey();
-        if (!staticApiKey) {
-          setErrorMsg(NOT_CONFIGURED_MESSAGE);
-          setIsLoading(false);
-          return;
-        }
-
-        try {
-          replyText = await callStaticPreviewGemini(
-            staticApiKey,
-            requestPayload
-          );
-        } catch (fallbackErr) {
-          const fallbackMsg =
-            fallbackErr instanceof Error
-              ? fallbackErr.message
-              : 'Could not reach the AI Coach in static preview mode.';
-          setErrorMsg(fallbackMsg);
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      if (!replyText) {
+      if (!response.ok || !data.reply) {
         setErrorMsg(
-          'Could not generate a response right now. Please try again.'
+          data.error ||
+            'Could not generate a response right now. Please try again.'
         );
         setIsLoading(false);
         return;
@@ -504,7 +315,7 @@ export function DietCoachDrawer({
         id: `m-${Date.now()}`,
         role: 'model',
         mode: activeMode,
-        text: replyText,
+        text: data.reply,
         dietType,
         goal,
         style,
