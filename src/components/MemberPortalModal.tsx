@@ -9,7 +9,9 @@ import {
   Dumbbell,
   LogOut,
   MessageCircle,
+  Sparkles,
   UserCheck,
+  Utensils,
   X,
   XCircle,
 } from 'lucide-react';
@@ -22,6 +24,7 @@ import {
   type GymMember,
   type GymStore,
 } from '../utils/gymStore';
+import { VipMemberPassCard } from './VipMemberPassCard';
 
 interface MemberPortalModalProps {
   isOpen: boolean;
@@ -29,6 +32,7 @@ interface MemberPortalModalProps {
   members: GymMember[];
   authenticateMember: GymStore['authenticateMember'];
   refreshFromSupabase: GymStore['refreshFromSupabase'];
+  onOpenDietCoach: (memberName: string) => void;
 }
 
 const WEEKDAY_NAMES = [
@@ -52,6 +56,7 @@ export function MemberPortalModal({
   members,
   authenticateMember,
   refreshFromSupabase,
+  onOpenDietCoach,
 }: MemberPortalModalProps) {
   const [identifier, setIdentifier] = useState('');
   const [pin, setPin] = useState('');
@@ -220,8 +225,11 @@ export function MemberPortalModal({
 
         {/* Scrollable Content */}
         <div className="max-h-[78vh] space-y-6 overflow-y-auto p-5 sm:p-6">
+          {/* Digital VIP Member ID Card */}
+          <VipMemberPassCard member={member} />
+
           {/* Status Countdown + One-Click Renewal */}
-          <div className="flex flex-col justify-between gap-4 rounded-lg border border-[#27272E] bg-[#101013] p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#08080B] p-4 sm:flex-row sm:items-center sm:p-5">
             <div>
               <p className="text-xs font-medium text-[#A1A1AA]">
                 Membership Status
@@ -318,6 +326,37 @@ export function MemberPortalModal({
             </div>
           </div>
 
+          {/* AI Diet & Fitness Coach Quick-Launch Card */}
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#3F3F46] bg-[#101013] p-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E11D48]/40 bg-[#E11D48]/15 text-[#E11D48]">
+                <Utensils className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#E11D48]">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>AI Nutrition Assistant</span>
+                </div>
+                <p className="mt-0.5 text-sm font-semibold text-[#FAFAFA]">
+                  Get Your Personalized Veg / Non-Veg Gym Diet Plan
+                </p>
+                <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                  Build a 7-meal Indian diet plan matched to your budget &amp; training split — in English or Hinglish.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenDietCoach(member.name);
+              }}
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E11D48] bg-[#E11D48]/15 px-4 text-xs font-semibold text-[#FAFAFA] transition-colors hover:bg-[#E11D48]"
+            >
+              <span>Open AI Diet Coach</span>
+            </button>
+          </div>
+
           {/* Weekly Workout Split (Mon-Sun) */}
           <div>
             <div className="flex items-baseline justify-between gap-2">
@@ -378,11 +417,11 @@ export function MemberPortalModal({
       aria-modal="true"
       aria-label="Member Login Portal"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0B]/90 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/85 p-4 backdrop-blur-md"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className={`relative w-full overflow-hidden rounded-lg border border-[#27272E] bg-[#141417] shadow-2xl ${
+        className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0C10]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
           activeMember ? 'max-w-3xl' : 'max-w-md'
         }`}
       >
@@ -390,12 +429,12 @@ export function MemberPortalModal({
           renderDashboard(activeMember)
         ) : (
           <div>
-            <div className="flex items-center justify-between border-b border-[#27272E] px-5 py-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E11D48]">
+                <p className="eyebrow-label text-[10px]">
                   {gymConfig.identity.name}
                 </p>
-                <h2 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[#FAFAFA]">
+                <h2 className="font-display heading-metallic mt-0.5 text-3xl tracking-tight">
                   Member Login
                 </h2>
               </div>
@@ -403,7 +442,7 @@ export function MemberPortalModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close member login"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#3F3F46] bg-[#1B1B20] text-[#FAFAFA] hover:border-[#E11D48]"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#FAFAFA] hover:border-[#E11D48]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -480,7 +519,7 @@ export function MemberPortalModal({
               <button
                 type="submit"
                 disabled={isChecking}
-                className="flex min-h-[46px] w-full cursor-pointer items-center justify-center rounded-md bg-[#E11D48] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#BE123C] disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-crimson-shimmer flex min-h-[46px] w-full cursor-pointer items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isChecking ? 'Verifying Member...' : 'Access Member Dashboard'}
               </button>

@@ -3,12 +3,11 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
-  MessageCircle,
-  Quote,
+  Maximize2,
   X,
 } from 'lucide-react';
 import { gymConfig, type GallerySlot } from '../config/gymConfig';
-import { buildWhatsAppUrl } from '../utils/enquiry';
+import { RevealOnScroll } from './RevealOnScroll';
 
 interface GalleryTileProps {
   item: GallerySlot;
@@ -22,7 +21,7 @@ function GalleryTile({ item, featured = false, onOpenLightbox }: GalleryTileProp
   if (item.imageUrl && !item.isPlaceholder && !imgFailed) {
     return (
       <figure
-        className={`group overflow-hidden rounded-lg border border-[#27272E] bg-[#141417] ${
+        className={`lux-card lux-card-hover group relative overflow-hidden rounded-2xl ${
           featured ? 'sm:col-span-2 lg:col-span-2' : ''
         }`}
       >
@@ -30,7 +29,7 @@ function GalleryTile({ item, featured = false, onOpenLightbox }: GalleryTileProp
           type="button"
           onClick={onOpenLightbox}
           aria-label={`View full size: ${item.label}`}
-          className={`relative block w-full cursor-pointer overflow-hidden bg-[#1B1B20] text-left ${
+          className={`relative block w-full cursor-pointer overflow-hidden bg-[#0A0A0E] text-left ${
             featured ? 'aspect-[16/10]' : 'aspect-[4/3]'
           }`}
         >
@@ -40,28 +39,46 @@ function GalleryTile({ item, featured = false, onOpenLightbox }: GalleryTileProp
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+            className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 ${
               item.objectPosition === 'top' ? 'object-top' : 'object-center'
             }`}
           />
+
+          {/* Editorial vignette & deepened bottom caption scrim */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/70 via-transparent to-transparent opacity-80"
+            className="pointer-events-none absolute inset-0 shadow-[inset_0_0_54px_rgba(0,0,0,0.68)]"
           />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507]/95 via-[#050507]/35 to-black/20 transition-opacity duration-300"
+          />
+
+          {/* Subtle top-right expand affordance on hover */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-[#FAFAFA] opacity-0 backdrop-blur-md transition-all duration-200 group-hover:opacity-100"
+          >
+            <Maximize2 className="h-3.5 w-3.5 text-[#E11D48]" />
+          </span>
+
+          {/* Clean Editorial Typography Overlay */}
+          <figcaption className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+            <p className="font-display text-xl tracking-wide text-[#FAFAFA] sm:text-2xl">
+              {item.label}
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#D4D4D8]/90">
+              {item.caption}
+            </p>
+          </figcaption>
         </button>
-        <figcaption className="p-4">
-          <p className="text-xs font-semibold text-[#FAFAFA]">{item.label}</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-            {item.caption}
-          </p>
-        </figcaption>
       </figure>
     );
   }
 
   return (
-    <figure className="flex flex-col justify-between rounded-lg border border-dashed border-[#3F3F46] bg-[#141417]/70 p-5">
-      <div className="flex aspect-[4/3] flex-col items-center justify-center rounded-md border border-[#27272E] bg-[#101013] p-4 text-center">
+    <figure className="flex flex-col justify-between rounded-2xl border border-dashed border-white/15 bg-[#0C0C10]/60 p-5 backdrop-blur-md">
+      <div className="flex aspect-[4/3] flex-col items-center justify-center rounded-xl border border-white/[0.07] bg-[#08080B] p-4 text-center">
         <Camera className="h-6 w-6 text-[#71717A]" aria-hidden="true" />
         <span className="mt-2.5 text-xs font-semibold text-[#D4D4D8]">
           {item.label}
@@ -78,18 +95,14 @@ function GalleryTile({ item, featured = false, onOpenLightbox }: GalleryTileProp
 }
 
 /**
- * Displays the real Gym Gallery (with tap-to-zoom lightbox viewer) and
- * clearly marked Member Reviews placeholder cards (zero invented reviews).
+ * Editorial 10-card real Gym Gallery with darkened edges, smooth hover zoom,
+ * crisp typography overlays, and luxury obsidian photo lightbox.
  */
 export function ReviewsGallerySection() {
   const realPhotos = gymConfig.gallery.items.filter(
     (item) => !item.isPlaceholder && Boolean(item.imageUrl)
   );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
-  const shareExperienceUrl = buildWhatsAppUrl(
-    `Hi ${gymConfig.identity.name}, I visited the gym and would like to share a review or ask a question.`
-  );
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -118,130 +131,63 @@ export function ReviewsGallerySection() {
   return (
     <section
       id="reviews-gallery"
-      className="border-b border-[#27272E] bg-[#0A0A0B] py-16 sm:py-24"
+      className="relative overflow-hidden border-b border-white/[0.07] bg-[#050507] py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Gallery Subsection */}
-        <div>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wider text-[#E11D48]">
-                Gym Gallery
-              </p>
-              <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
-                Inside {gymConfig.identity.name}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-                {gymConfig.gallery.sectionNote}
-              </p>
-            </div>
-
-            {realPhotos.length > 0 && (
-              <p className="tabular-nums text-xs font-medium text-[#A1A1AA]">
-                {realPhotos.length} Unique Gym Photos
-              </p>
-            )}
+      <RevealOnScroll className="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <p className="eyebrow-label">Editorial Gym Gallery</p>
+            <h2 className="font-display heading-metallic mt-2.5 text-4xl tracking-wide sm:text-5xl lg:text-6xl">
+              Inside {gymConfig.identity.name}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+              {gymConfig.gallery.sectionNote}
+            </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {gymConfig.gallery.items.map((slot, index) => {
-              const realIdx = realPhotos.findIndex((p) => p.id === slot.id);
-              const isFeatured =
-                gymConfig.gallery.items.length === 10 && index < 2;
-
-              return (
-                <GalleryTile
-                  key={slot.id}
-                  item={slot}
-                  featured={isFeatured}
-                  onOpenLightbox={() => {
-                    if (realIdx >= 0) setLightboxIndex(realIdx);
-                  }}
-                />
-              );
-            })}
-          </div>
+          {realPhotos.length > 0 && (
+            <p className="tabular-nums text-xs font-medium text-[#A1A1AA]">
+              {realPhotos.length} Unique Gym Photos
+            </p>
+          )}
         </div>
 
-        {/* Member Reviews Subsection — hidden until real reviews are added */}
-        {gymConfig.reviews.items.filter((r) => !r.isPlaceholder).length > 0 && (
-          <>
-            <div className="my-14 border-t border-[#27272E] sm:my-18" />
+        <div className="mt-9 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {gymConfig.gallery.items.map((slot, index) => {
+            const realIdx = realPhotos.findIndex((p) => p.id === slot.id);
+            const isFeatured =
+              gymConfig.gallery.items.length === 10 && index < 2;
 
-            <div>
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                <div className="max-w-2xl">
-                  <p className="text-xs font-semibold tracking-wider text-[#E11D48]">
-                    Member Reviews
-                  </p>
-                  <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-4xl">
-                    Real Feedback From Local Members
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA]">
-                    {gymConfig.reviews.sectionNote}
-                  </p>
-                </div>
+            return (
+              <GalleryTile
+                key={slot.id}
+                item={slot}
+                featured={isFeatured}
+                onOpenLightbox={() => {
+                  if (realIdx >= 0) setLightboxIndex(realIdx);
+                }}
+              />
+            );
+          })}
+        </div>
+      </RevealOnScroll>
 
-                <a
-                  href={shareExperienceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#141417] px-4 py-2 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-[#71717A] hover:bg-[#1B1B20]"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-                  <span>Send Feedback on WhatsApp</span>
-                </a>
-              </div>
-
-              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-                {gymConfig.reviews.items
-                  .filter((review) => !review.isPlaceholder)
-                  .map((review) => (
-                    <article
-                      key={review.id}
-                      className="flex flex-col justify-between rounded-lg border border-[#27272E] bg-[#141417] p-6"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#71717A]">
-                          <Quote className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-                        </div>
-                        <p className="mt-4 text-sm leading-relaxed text-[#D4D4D8]">
-                          “{review.quote}”
-                        </p>
-                      </div>
-
-                      <div className="mt-6 border-t border-[#27272E] pt-4">
-                        <p className="text-sm font-semibold text-[#FAFAFA]">
-                          {review.reviewerName}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[#71717A]">
-                          {review.memberContext}
-                        </p>
-                      </div>
-                    </article>
-                  ))}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Full-Screen Photo Lightbox Modal */}
+      {/* Luxury Obsidian Photo Lightbox Modal */}
       {activeLightboxItem && activeLightboxItem.imageUrl && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={activeLightboxItem.label}
           onClick={() => setLightboxIndex(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0B]/95 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-xl"
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#27272E] bg-[#141417]"
+            className="lux-card relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-[#27272E] px-4 py-3">
+            <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] px-5 py-3.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#FAFAFA]">
+                <p className="truncate font-display text-xl tracking-wide text-[#FAFAFA]">
                   {activeLightboxItem.label}
                 </p>
                 <p className="truncate text-xs text-[#A1A1AA]">
@@ -256,19 +202,19 @@ export function ReviewsGallerySection() {
                   type="button"
                   onClick={() => setLightboxIndex(null)}
                   aria-label="Close photo viewer"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#3F3F46] bg-[#1B1B20] text-[#FAFAFA] hover:border-[#E11D48]"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-[#FAFAFA] hover:border-[#E11D48]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="relative flex flex-1 items-center justify-center bg-[#0A0A0B] p-2 sm:p-4">
+            <div className="relative flex flex-1 items-center justify-center bg-[#050507] p-2 sm:p-4">
               <img
                 src={activeLightboxItem.imageUrl}
                 alt={activeLightboxItem.caption}
                 referrerPolicy="no-referrer"
-                className="max-h-[70vh] w-auto max-w-full rounded object-contain"
+                className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain"
               />
 
               {realPhotos.length > 1 && (
@@ -283,7 +229,7 @@ export function ReviewsGallerySection() {
                       )
                     }
                     aria-label="Previous photo"
-                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-[#3F3F46] bg-[#0A0A0B]/90 text-[#FAFAFA] hover:border-[#E11D48]"
+                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/80 text-[#FAFAFA] backdrop-blur-md hover:border-[#E11D48]"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -295,7 +241,7 @@ export function ReviewsGallerySection() {
                       )
                     }
                     aria-label="Next photo"
-                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-[#3F3F46] bg-[#0A0A0B]/90 text-[#FAFAFA] hover:border-[#E11D48]"
+                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/80 text-[#FAFAFA] backdrop-blur-md hover:border-[#E11D48]"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>

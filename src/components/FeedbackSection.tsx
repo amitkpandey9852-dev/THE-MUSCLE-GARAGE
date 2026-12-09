@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { gymConfig } from '../config/gymConfig';
 import type { GymStore, MemberReviewRecord } from '../utils/gymStore';
+import { RevealOnScroll } from './RevealOnScroll';
 
 interface FeedbackSectionProps {
   reviews: MemberReviewRecord[];
@@ -147,24 +148,22 @@ export function FeedbackSection({
   return (
     <section
       id="feedback"
-      className="border-b border-[#27272E] bg-[#0A0A0B] py-16 sm:py-24"
+      className="relative overflow-hidden border-b border-white/[0.07] bg-[#08080B] py-20 sm:py-28"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <RevealOnScroll className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#E11D48]">
-              Member Reviews &amp; Feedback
-            </p>
-            <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
+            <p className="eyebrow-label">Member Reviews &amp; Feedback</p>
+            <h2 className="font-display heading-metallic mt-2.5 text-5xl leading-[0.95] tracking-tight sm:text-6xl">
               What Members Say About {gymConfig.identity.name}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-              Read real reviews from members training in Surajgarha, or share your own experience below.
+            <p className="mt-3.5 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+              Read real reviews from members training in RajaBazar, Surajgarha, or share your own experience below.
             </p>
           </div>
 
           {averageRating && (
-            <div className="flex shrink-0 items-center gap-3 rounded-md border border-[#27272E] bg-[#141417] px-4 py-2.5">
+            <div className="lux-card flex shrink-0 items-center gap-3 rounded-full px-5 py-2.5">
               <Star
                 className="h-4 w-4 fill-[#E11D48] text-[#E11D48]"
                 aria-hidden="true"
@@ -174,7 +173,7 @@ export function FeedbackSection({
                   {averageRating}
                 </span>
                 <span className="text-[#71717A]"> / 5</span>
-                <span className="mx-2 text-[#3F3F46]">·</span>
+                <span className="mx-2 text-white/15">·</span>
                 <span className="text-[#A1A1AA]">
                   {approvedReviews.length}{' '}
                   {approvedReviews.length === 1 ? 'Review' : 'Reviews'}
@@ -188,11 +187,11 @@ export function FeedbackSection({
           {/* Left Column: Approved Member Reviews */}
           <div className="lg:col-span-7">
             {approvedReviews.length === 0 ? (
-              <div className="flex flex-col items-start justify-center rounded-lg border border-dashed border-[#3F3F46] bg-[#141417]/60 p-8 sm:p-10">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md border border-[#27272E] bg-[#1B1B20] text-[#E11D48]">
+              <div className="lux-card flex flex-col items-start justify-center rounded-2xl border-dashed p-8 sm:p-10">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E11D48]/30 bg-[#E11D48]/10 text-[#E11D48]">
                   <MessageSquarePlus className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <h3 className="font-display mt-4 text-2xl font-bold tracking-tight text-[#FAFAFA]">
+                <h3 className="font-display heading-metallic mt-4 text-3xl tracking-tight">
                   Be the First to Leave a Review
                 </h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-[#A1A1AA]">
@@ -204,7 +203,7 @@ export function FeedbackSection({
                 {approvedReviews.map((review) => (
                   <article
                     key={review.id}
-                    className="flex flex-col justify-between rounded-lg border border-[#27272E] bg-[#141417] p-5"
+                    className="lux-card lux-card-hover flex flex-col justify-between rounded-2xl p-6"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -214,12 +213,12 @@ export function FeedbackSection({
                         </span>
                       </div>
 
-                      <p className="mt-3.5 text-sm leading-relaxed text-[#D4D4D8]">
+                      <p className="mt-4 text-sm leading-relaxed text-[#D4D4D8]">
                         “{review.message}”
                       </p>
                     </div>
 
-                    <div className="mt-5 border-t border-[#27272E] pt-3.5">
+                    <div className="mt-5 border-t border-white/[0.07] pt-3.5">
                       <p className="text-sm font-semibold text-[#FAFAFA]">
                         {review.name}
                       </p>
@@ -234,8 +233,8 @@ export function FeedbackSection({
           </div>
 
           {/* Right Column: Submit Feedback Form */}
-          <div className="rounded-lg border border-[#27272E] bg-[#141417] p-6 sm:p-7 lg:col-span-5">
-            <h3 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA]">
+          <div className="lux-card lux-card-hover rounded-2xl p-6 sm:p-8 lg:col-span-5">
+            <h3 className="font-display heading-metallic text-3xl tracking-tight">
               Share Your Feedback
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
@@ -292,10 +291,10 @@ export function FeedbackSection({
                     }
                   }}
                   aria-invalid={Boolean(errors.name)}
-                  className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[#0A0A0B] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none ${
+                  className={`mt-1.5 block min-h-[44px] w-full rounded-xl border bg-[#050507] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder-[#52525B] transition-colors focus:outline-none ${
                     errors.name
                       ? 'border-[#E11D48]'
-                      : 'border-[#27272E] focus:border-[#E11D48]'
+                      : 'border-white/[0.08] focus:border-[#E11D48]'
                   }`}
                 />
                 {errors.name && (
@@ -323,7 +322,7 @@ export function FeedbackSection({
                   role="radiogroup"
                   aria-label="Rating out of 5 stars"
                   onMouseLeave={() => setHoverRating(null)}
-                  className="mt-1.5 flex items-center gap-1.5 rounded-md border border-[#27272E] bg-[#0A0A0B] px-3 py-2"
+                  className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#050507] px-3 py-2"
                 >
                   {[1, 2, 3, 4, 5].map((value) => {
                     const selected = value <= activeStars;
@@ -369,13 +368,13 @@ export function FeedbackSection({
                       setErrors((prev) => ({ ...prev, goal: undefined }));
                     }
                   }}
-                  className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#27272E] bg-[#0A0A0B] px-3.5 py-2 text-sm text-[#FAFAFA] focus:border-[#E11D48] focus:outline-none"
+                  className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-white/[0.08] bg-[#050507] px-3.5 py-2 text-sm text-[#FAFAFA] focus:border-[#E11D48] focus:outline-none"
                 >
                   {WORKOUT_GOAL_OPTIONS.map((option) => (
                     <option
                       key={option}
                       value={option}
-                      className="bg-[#0A0A0B]"
+                      className="bg-[#050507]"
                     >
                       {option}
                     </option>
@@ -393,10 +392,10 @@ export function FeedbackSection({
                         setErrors((prev) => ({ ...prev, goal: undefined }));
                       }
                     }}
-                    className={`mt-2 block min-h-[42px] w-full rounded-md border bg-[#0A0A0B] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none ${
+                    className={`mt-2 block min-h-[42px] w-full rounded-xl border bg-[#050507] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none ${
                       errors.goal
                         ? 'border-[#E11D48]'
-                        : 'border-[#27272E] focus:border-[#E11D48]'
+                        : 'border-white/[0.08] focus:border-[#E11D48]'
                     }`}
                   />
                 )}
@@ -437,10 +436,10 @@ export function FeedbackSection({
                     }
                   }}
                   aria-invalid={Boolean(errors.message)}
-                  className={`mt-1.5 block w-full resize-none rounded-md border bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none ${
+                  className={`mt-1.5 block w-full resize-none rounded-xl border bg-[#050507] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none ${
                     errors.message
                       ? 'border-[#E11D48]'
-                      : 'border-[#27272E] focus:border-[#E11D48]'
+                      : 'border-white/[0.08] focus:border-[#E11D48]'
                   }`}
                 />
                 {errors.message && (
@@ -456,14 +455,14 @@ export function FeedbackSection({
 
               <button
                 type="submit"
-                className="flex min-h-[46px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-[#E11D48] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#BE123C]"
+                className="btn-crimson-shimmer flex min-h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold text-white"
               >
                 Submit Review
               </button>
             </form>
           </div>
         </div>
-      </div>
+      </RevealOnScroll>
     </section>
   );
 }

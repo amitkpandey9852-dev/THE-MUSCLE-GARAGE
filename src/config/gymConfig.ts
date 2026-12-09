@@ -217,6 +217,7 @@ export interface GymConfig {
       membersTable: string;
       enquiriesTable: string;
       reviewsTable: string;
+      leaderboardTable: string;
     };
   };
 }
@@ -429,7 +430,7 @@ export const gymConfig: GymConfig = {
 
   gallery: {
     sectionNote:
-      'Real photos from inside The Muscle Garage in Salempur, Surajgarha. Tap any photo to view full size.',
+      'Real photos from inside The Muscle Garage in RajaBazar, Surajgarha. Tap any photo to view full size.',
     items: [
       {
         id: 'gallery-cable-crossover',
@@ -529,6 +530,7 @@ export const gymConfig: GymConfig = {
     { label: 'Plans', href: '#plans' },
     { label: 'Schedule', href: '#schedule' },
     { label: 'Trainers', href: '#trainers' },
+    { label: 'Leaderboard', href: '#leaderboard' },
     { label: 'Contact', href: '#contact' },
   ],
 
@@ -557,6 +559,7 @@ export const gymConfig: GymConfig = {
       membersTable: 'gym_members',
       enquiriesTable: 'gym_enquiries',
       reviewsTable: 'gym_reviews',
+      leaderboardTable: 'gym_leaderboard',
     },
   },
 };

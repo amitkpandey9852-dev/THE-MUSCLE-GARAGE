@@ -7,6 +7,18 @@ export type FeeStatus = 'Paid' | 'Pending';
 export type MembershipHealthStatus = 'Active' | 'Due Soon' | 'Expired';
 export type ReviewModerationStatus = 'approved' | 'pending' | 'hidden';
 export type EnquiryStatus = 'New' | 'Contacted';
+export type LiftExercise =
+  | 'Bench Press'
+  | 'Squat'
+  | 'Deadlift'
+  | 'Overhead Press';
+
+export const LIFT_EXERCISES: LiftExercise[] = [
+  'Bench Press',
+  'Squat',
+  'Deadlift',
+  'Overhead Press',
+];
 
 export interface WorkoutDaySplit {
   day: string;
@@ -49,12 +61,34 @@ export interface MemberReviewRecord {
   createdAt: string;
 }
 
+export interface LeaderboardEntry {
+  id: string;
+  memberName: string;
+  exercise: LiftExercise;
+  weightKg: number;
+  reps: string;
+  monthLabel: string;
+  verifiedBy: string;
+  archived: boolean;
+  createdAt: string;
+}
+
 const STORAGE_KEYS = {
   members: 'tmg_members_v1',
   enquiries: 'tmg_enquiries_v1',
   reviews: 'tmg_reviews_v1',
+  leaderboard: 'tmg_leaderboard_v1',
+  activeLeaderboardMonth: 'tmg_leaderboard_month_v1',
   requireApproval: 'tmg_require_review_approval_v1',
 } as const;
+
+/** Returns the current month & year label (e.g., "December 2026"). */
+export function getCurrentMonthLabel(date = new Date()): string {
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+}
 
 /** Formats a Date as YYYY-MM-DD in local time. */
 export function toIsoDate(date: Date): string {
@@ -215,6 +249,106 @@ function createDefaultMembers(): GymMember[] {
   ];
 }
 
+/**
+ * Starter leaderboard entries for the current month so visitors immediately see
+ * the Gold / Silver / Bronze podium and ranked list (#4–#10) across exercises.
+ * All records can be edited, deleted, or archived from the Admin Leaderboard tab.
+ */
+function createDefaultLeaderboard(): LeaderboardEntry[] {
+  const monthLabel = getCurrentMonthLabel();
+  const baseTime = Date.now();
+  return [
+    {
+      id: 'LB-SEED-01',
+      memberName: 'Aman Raj',
+      exercise: 'Deadlift',
+      weightKg: 170,
+      reps: '1RM',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 800000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-02',
+      memberName: 'Vikash Kumar',
+      exercise: 'Squat',
+      weightKg: 145,
+      reps: '1RM',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 700000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-03',
+      memberName: 'Rohit Singh',
+      exercise: 'Deadlift',
+      weightKg: 140,
+      reps: '3 reps',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 600000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-04',
+      memberName: 'Rahul Kumar',
+      exercise: 'Bench Press',
+      weightKg: 105,
+      reps: '1RM',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 500000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-05',
+      memberName: 'Saurabh Pandey',
+      exercise: 'Squat',
+      weightKg: 120,
+      reps: '3 reps',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 400000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-06',
+      memberName: 'Deepak Sharma',
+      exercise: 'Bench Press',
+      weightKg: 95,
+      reps: '3 reps',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 300000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-07',
+      memberName: 'Ankit Verma',
+      exercise: 'Overhead Press',
+      weightKg: 70,
+      reps: '1RM',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 200000).toISOString(),
+    },
+    {
+      id: 'LB-SEED-08',
+      memberName: 'Manish Yadav',
+      exercise: 'Overhead Press',
+      weightKg: 60,
+      reps: '5 reps',
+      monthLabel,
+      verifiedBy: 'Coach Vicky',
+      archived: false,
+      createdAt: new Date(baseTime - 100000).toISOString(),
+    },
+  ];
+}
+
 function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -269,6 +403,18 @@ interface SupabaseReviewRow {
   created_at: string;
 }
 
+interface SupabaseLeaderboardRow {
+  id: string;
+  member_name: string;
+  exercise: LiftExercise;
+  weight_kg: number;
+  reps: string;
+  month_label: string;
+  verified_by: string;
+  archived?: boolean | null;
+  created_at: string;
+}
+
 function getSupabaseConfig() {
   const url = (
     (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
@@ -289,6 +435,8 @@ function getSupabaseConfig() {
     membersTable: gymConfig.portal.supabase.membersTable || 'gym_members',
     enquiriesTable: gymConfig.portal.supabase.enquiriesTable || 'gym_enquiries',
     reviewsTable: gymConfig.portal.supabase.reviewsTable || 'gym_reviews',
+    leaderboardTable:
+      gymConfig.portal.supabase.leaderboardTable || 'gym_leaderboard',
   };
 }
 
@@ -433,18 +581,58 @@ async function supabaseMutate(
   }
 }
 
+function mapLeaderboardToRow(entry: LeaderboardEntry): SupabaseLeaderboardRow {
+  return {
+    id: entry.id,
+    member_name: entry.memberName,
+    exercise: entry.exercise,
+    weight_kg: entry.weightKg,
+    reps: entry.reps,
+    month_label: entry.monthLabel,
+    verified_by: entry.verifiedBy,
+    archived: entry.archived,
+    created_at: entry.createdAt,
+  };
+}
+
+function mapRowToLeaderboard(row: SupabaseLeaderboardRow): LeaderboardEntry {
+  const validExercise = LIFT_EXERCISES.includes(row.exercise)
+    ? row.exercise
+    : 'Bench Press';
+  return {
+    id: row.id,
+    memberName: row.member_name,
+    exercise: validExercise,
+    weightKg: Number(row.weight_kg) || 0,
+    reps: row.reps || '1RM',
+    monthLabel: row.month_label || getCurrentMonthLabel(),
+    verifiedBy: row.verified_by || 'Coach Vicky',
+    archived: Boolean(row.archived),
+    createdAt: row.created_at || new Date().toISOString(),
+  };
+}
+
 async function fetchAllFromSupabase(): Promise<{
   members: GymMember[] | null;
   enquiries: TrialEnquiryRecord[] | null;
   reviews: MemberReviewRecord[] | null;
+  leaderboard: LeaderboardEntry[] | null;
   error: string | null;
+  leaderboardError: string | null;
 }> {
   const cfg = getSupabaseConfig();
   if (!cfg.enabled) {
-    return { members: null, enquiries: null, reviews: null, error: null };
+    return {
+      members: null,
+      enquiries: null,
+      reviews: null,
+      leaderboard: null,
+      error: null,
+      leaderboardError: null,
+    };
   }
 
-  const [memberRes, enquiryRes, reviewRes] = await Promise.all([
+  const [memberRes, enquiryRes, reviewRes, leaderboardRes] = await Promise.all([
     supabaseFetchRows<SupabaseMemberRow>(
       cfg.membersTable,
       '?select=*&order=created_at.desc'
@@ -456,6 +644,10 @@ async function fetchAllFromSupabase(): Promise<{
     supabaseFetchRows<SupabaseReviewRow>(
       cfg.reviewsTable,
       '?select=*&order=created_at.desc'
+    ),
+    supabaseFetchRows<SupabaseLeaderboardRow>(
+      cfg.leaderboardTable,
+      '?select=*&order=weight_kg.desc'
     ),
   ]);
 
@@ -486,7 +678,11 @@ async function fetchAllFromSupabase(): Promise<{
           createdAt: row.created_at,
         }))
       : null,
+    leaderboard: leaderboardRes.data
+      ? leaderboardRes.data.map(mapRowToLeaderboard)
+      : null,
     error: firstError,
+    leaderboardError: leaderboardRes.error || null,
   };
 }
 
@@ -513,6 +709,27 @@ export function useGymStore() {
     readStorage<MemberReviewRecord[]>(STORAGE_KEYS.reviews, [])
   );
 
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => {
+    const stored = readStorage<LeaderboardEntry[] | null>(
+      STORAGE_KEYS.leaderboard,
+      null
+    );
+    if (stored && Array.isArray(stored)) {
+      return stored;
+    }
+    const defaults = createDefaultLeaderboard();
+    writeStorage(STORAGE_KEYS.leaderboard, defaults);
+    return defaults;
+  });
+
+  const [activeLeaderboardMonth, setActiveLeaderboardMonthState] =
+    useState<string>(() =>
+      readStorage<string>(
+        STORAGE_KEYS.activeLeaderboardMonth,
+        getCurrentMonthLabel()
+      )
+    );
+
   const [requireReviewApproval, setRequireReviewApprovalState] = useState<boolean>(
     () =>
       readStorage<boolean>(
@@ -522,6 +739,9 @@ export function useGymStore() {
   );
 
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [leaderboardSyncError, setLeaderboardSyncError] = useState<string | null>(
+    null
+  );
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Refs keep latest snapshots accessible outside React state updaters so network writes fire exactly once
@@ -529,7 +749,10 @@ export function useGymStore() {
   membersRef.current = members;
   const enquiriesRef = useRef<TrialEnquiryRecord[]>(enquiries);
   enquiriesRef.current = enquiries;
+  const leaderboardRef = useRef<LeaderboardEntry[]>(leaderboard);
+  leaderboardRef.current = leaderboard;
   const seededRemoteRef = useRef(false);
+  const seededLeaderboardRemoteRef = useRef(false);
 
   const runMutation = useCallback(
     async (
@@ -544,6 +767,31 @@ export function useGymStore() {
         setSyncError(null);
       } else if (result.error) {
         setSyncError(result.error);
+      }
+      return result;
+    },
+    []
+  );
+
+  const runLeaderboardMutation = useCallback(
+    async (
+      method: 'POST' | 'PATCH' | 'DELETE',
+      query = '',
+      body?: unknown,
+      prefer = 'return=minimal'
+    ) => {
+      const cfg = getSupabaseConfig();
+      const result = await supabaseMutate(
+        cfg.leaderboardTable,
+        method,
+        query,
+        body,
+        prefer
+      );
+      if (result.ok) {
+        setLeaderboardSyncError(null);
+      } else if (result.error) {
+        setLeaderboardSyncError(result.error);
       }
       return result;
     },
@@ -566,6 +814,12 @@ export function useGymStore() {
       setSyncError(remote.error);
     } else {
       setSyncError(null);
+    }
+
+    if (remote.leaderboardError) {
+      setLeaderboardSyncError(remote.leaderboardError);
+    } else {
+      setLeaderboardSyncError(null);
     }
 
     if (remote.members !== null) {
@@ -602,9 +856,33 @@ export function useGymStore() {
       writeStorage(STORAGE_KEYS.reviews, remote.reviews);
     }
 
+    if (remote.leaderboard !== null) {
+      if (remote.leaderboard.length > 0) {
+        setLeaderboard(remote.leaderboard);
+        writeStorage(STORAGE_KEYS.leaderboard, remote.leaderboard);
+      } else if (!seededLeaderboardRemoteRef.current) {
+        // Fresh empty gym_leaderboard table — seed starter lifts once
+        seededLeaderboardRemoteRef.current = true;
+        const defaults =
+          leaderboardRef.current.length > 0
+            ? leaderboardRef.current
+            : createDefaultLeaderboard();
+        const seedRes = await runLeaderboardMutation(
+          'POST',
+          '',
+          defaults.map(mapLeaderboardToRow),
+          'resolution=ignore-duplicates,return=minimal'
+        );
+        if (seedRes.ok) {
+          setLeaderboard(defaults);
+          writeStorage(STORAGE_KEYS.leaderboard, defaults);
+        }
+      }
+    }
+
     setIsSyncing(false);
     return { members: resolvedMembers };
-  }, [runMutation]);
+  }, [runMutation, runLeaderboardMutation]);
 
   // Hydrate from Supabase on initial mount and whenever the browser tab regains focus
   useEffect(() => {
@@ -947,12 +1225,150 @@ export function useGymStore() {
     writeStorage(STORAGE_KEYS.requireApproval, nextValue);
   }, []);
 
+  const persistLeaderboard = useCallback(
+    (updater: (prev: LeaderboardEntry[]) => LeaderboardEntry[]) => {
+      setLeaderboard((prev) => {
+        const next = updater(prev);
+        writeStorage(STORAGE_KEYS.leaderboard, next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const setActiveLeaderboardMonth = useCallback((monthLabel: string) => {
+    const clean = monthLabel.trim() || getCurrentMonthLabel();
+    setActiveLeaderboardMonthState(clean);
+    writeStorage(STORAGE_KEYS.activeLeaderboardMonth, clean);
+  }, []);
+
+  const addLeaderboardEntry = useCallback(
+    (input: {
+      memberName: string;
+      exercise: LiftExercise;
+      weightKg: number;
+      reps: string;
+      monthLabel: string;
+      verifiedBy: string;
+    }): LeaderboardEntry => {
+      const record: LeaderboardEntry = {
+        id: `LB-${Date.now().toString(36).toUpperCase()}`,
+        memberName: input.memberName.trim(),
+        exercise: input.exercise,
+        weightKg: Math.max(1, Math.round(input.weightKg * 10) / 10),
+        reps: input.reps.trim() || '1RM',
+        monthLabel: input.monthLabel.trim() || activeLeaderboardMonth,
+        verifiedBy: input.verifiedBy.trim() || 'Coach Vicky',
+        archived: false,
+        createdAt: new Date().toISOString(),
+      };
+
+      persistLeaderboard((prev) => [record, ...prev]);
+      void runLeaderboardMutation(
+        'POST',
+        '',
+        mapLeaderboardToRow(record),
+        'resolution=merge-duplicates,return=minimal'
+      );
+      return record;
+    },
+    [activeLeaderboardMonth, persistLeaderboard, runLeaderboardMutation]
+  );
+
+  const updateLeaderboardEntry = useCallback(
+    (
+      id: string,
+      patch: Partial<
+        Pick<
+          LeaderboardEntry,
+          | 'memberName'
+          | 'exercise'
+          | 'weightKg'
+          | 'reps'
+          | 'monthLabel'
+          | 'verifiedBy'
+          | 'archived'
+        >
+      >
+    ) => {
+      const dbPatch: Record<string, unknown> = {};
+      if (patch.memberName !== undefined) dbPatch.member_name = patch.memberName.trim();
+      if (patch.exercise !== undefined) dbPatch.exercise = patch.exercise;
+      if (patch.weightKg !== undefined) {
+        dbPatch.weight_kg = Math.max(1, Math.round(patch.weightKg * 10) / 10);
+      }
+      if (patch.reps !== undefined) dbPatch.reps = patch.reps.trim() || '1RM';
+      if (patch.monthLabel !== undefined) dbPatch.month_label = patch.monthLabel.trim();
+      if (patch.verifiedBy !== undefined) dbPatch.verified_by = patch.verifiedBy.trim();
+      if (patch.archived !== undefined) dbPatch.archived = patch.archived;
+
+      persistLeaderboard((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                ...patch,
+                weightKg:
+                  patch.weightKg !== undefined
+                    ? Math.max(1, Math.round(patch.weightKg * 10) / 10)
+                    : item.weightKg,
+              }
+            : item
+        )
+      );
+
+      if (Object.keys(dbPatch).length > 0) {
+        void runLeaderboardMutation(
+          'PATCH',
+          `?id=eq.${encodeURIComponent(id)}`,
+          dbPatch
+        );
+      }
+    },
+    [persistLeaderboard, runLeaderboardMutation]
+  );
+
+  const deleteLeaderboardEntry = useCallback(
+    (id: string) => {
+      persistLeaderboard((prev) => prev.filter((item) => item.id !== id));
+      void runLeaderboardMutation('DELETE', `?id=eq.${encodeURIComponent(id)}`);
+    },
+    [persistLeaderboard, runLeaderboardMutation]
+  );
+
+  const archiveLeaderboardForNewMonth = useCallback(
+    (nextMonthLabel: string) => {
+      const cleanMonth = nextMonthLabel.trim() || getCurrentMonthLabel();
+      setActiveLeaderboardMonth(cleanMonth);
+
+      const activeIds = leaderboardRef.current
+        .filter((entry) => !entry.archived)
+        .map((entry) => entry.id);
+
+      if (activeIds.length === 0) return;
+
+      persistLeaderboard((prev) =>
+        prev.map((entry) =>
+          entry.archived ? entry : { ...entry, archived: true }
+        )
+      );
+
+      void runLeaderboardMutation('PATCH', '?archived=eq.false', {
+        archived: true,
+      });
+    },
+    [persistLeaderboard, runLeaderboardMutation, setActiveLeaderboardMonth]
+  );
+
   return {
     members,
     enquiries,
     reviews,
+    leaderboard,
+    activeLeaderboardMonth,
     requireReviewApproval,
     syncError,
+    leaderboardSyncError,
     isSyncing,
     refreshFromSupabase,
     addMember,
@@ -968,6 +1384,11 @@ export function useGymStore() {
     updateReviewStatus,
     deleteReview,
     setRequireReviewApproval,
+    setActiveLeaderboardMonth,
+    addLeaderboardEntry,
+    updateLeaderboardEntry,
+    deleteLeaderboardEntry,
+    archiveLeaderboardForNewMonth,
   };
 }
 

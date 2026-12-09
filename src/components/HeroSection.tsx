@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, Instagram, MessageCircle, Phone } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Instagram,
+  MapPin,
+  MessageCircle,
+  Phone,
+} from 'lucide-react';
 import { gymConfig } from '../config/gymConfig';
 import { buildWhatsAppUrl, formatInr } from '../utils/enquiry';
 
@@ -8,9 +15,9 @@ interface HeroSectionProps {
 }
 
 /**
- * Full-bleed dark athletic hero featuring the centered large gym emblem logo
- * with a balanced dark gradient scrim, primary Book Free Trial CTA, WhatsApp,
- * Instagram, Call actions, and a factual 4-column essentials strip.
+ * Magazine-cover dark luxury Hero featuring a centered glowing emblem surrounded
+ * by a slow rotating & pulsing crimson halo ring, metallic white-to-silver Bebas Neue
+ * headline, glassmorphic stat pills, and a crimson shimmer primary CTA.
  */
 export function HeroSection({ onBookTrialClick }: HeroSectionProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -21,127 +28,139 @@ export function HeroSection({ onBookTrialClick }: HeroSectionProps) {
   return (
     <section
       id="top"
-      className="relative isolate overflow-hidden border-b border-[#27272E] bg-[#0A0A0B]"
+      className="relative isolate overflow-hidden border-b border-white/[0.07] pb-16 pt-10 sm:pb-24 sm:pt-14 lg:pb-28 lg:pt-16"
     >
-      {/* Centered Large Logo Background with balanced dark gradient overlay */}
-      <div className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden">
-        {!heroImgFailed ? (
-          <img
-            src={gymConfig.identity.heroImageUrl}
-            alt={gymConfig.identity.heroImageAlt}
-            referrerPolicy="no-referrer"
-            onError={() => setHeroImgFailed(true)}
-            className="h-[88%] max-h-[560px] w-auto max-w-[92%] select-none object-contain object-center opacity-45 sm:h-[94%] sm:max-h-[640px] sm:opacity-50"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="h-full w-full bg-[radial-gradient(ellipse_at_center,_rgba(225,29,72,0.16),_transparent_55%),linear-gradient(180deg,#141417_0%,#0A0A0B_100%)]"
-          />
-        )}
-        {/* Balanced dark scrims keeping headline & primary CTA razor-sharp */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(10,10,11,0.35)_0%,_rgba(10,10,11,0.82)_65%,_#0A0A0B_100%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0A0A0B]/95 via-[#0A0A0B]/70 to-[#0A0A0B]/45"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-transparent to-[#0A0A0B]/75"
-        />
+      {/* Ambient Obsidian & Crimson Depth Blobs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="hero-halo-breathe absolute left-1/2 top-16 h-[340px] w-[340px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,72,0.32)_0%,rgba(225,29,72,0.08)_48%,transparent_72%)] blur-3xl sm:h-[480px] sm:w-[480px]" />
+        <div className="absolute -left-24 bottom-0 h-[280px] w-[280px] rounded-full bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_0%,transparent_70%)] blur-3xl" />
+        <div className="absolute -right-24 top-1/3 h-[300px] w-[300px] rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,72,0.14)_0%,transparent_70%)] blur-3xl" />
       </div>
 
-      {/* Main Hero Content */}
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:pb-20 lg:pt-24">
-        <div className="max-w-2xl">
-          {/* Clean unboxed metadata kicker */}
-          <p className="text-xs font-medium tracking-wider text-[#A1A1AA] sm:text-sm">
-            <span>{gymConfig.identity.shortLocation}</span>
-            <span aria-hidden="true" className="mx-2 text-[#52525B]">
-              ·
-            </span>
-            <span className="tabular-nums">PIN {gymConfig.identity.postalCode}</span>
-          </p>
+      {/* Magazine-Cover Centered Editorial Layout */}
+      <div className="mx-auto flex max-w-5xl flex-col items-center px-4 text-center sm:px-6">
+        {/* Centered Glowing Emblem with Slow Rotating/Pulsing Crimson Halo Ring */}
+        <div className="relative flex h-44 w-44 items-center justify-center sm:h-56 sm:w-56">
+          {/* Outer slow-rotating conic crimson ring */}
+          <div
+            aria-hidden="true"
+            className="hero-halo-spin absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(225,29,72,0.85)_0deg,rgba(225,29,72,0.08)_85deg,rgba(255,255,255,0.22)_180deg,rgba(225,29,72,0.08)_270deg,rgba(225,29,72,0.85)_360deg)] p-[1.5px] opacity-85"
+          >
+            <div className="h-full w-full rounded-full bg-[#050507]" />
+          </div>
 
-          <h1 className="font-display mt-4 text-[clamp(2.75rem,7vw,4.75rem)] font-bold leading-[0.98] tracking-tight text-[#FAFAFA] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
-            {gymConfig.identity.name}
-          </h1>
+          {/* Pulsing inner soft halo glow */}
+          <div
+            aria-hidden="true"
+            className="hero-halo-breathe absolute inset-2 rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,72,0.28)_0%,rgba(225,29,72,0.04)_62%,transparent_78%)] blur-md"
+          />
 
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#E4E4E7] sm:text-lg">
-            {gymConfig.identity.heroDescription}
-          </p>
-
-          {/* Primary + Secondary Action Row */}
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={onBookTrialClick}
-              className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#E11D48] px-7 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#BE123C] sm:w-auto"
-            >
-              <span>Book Free Trial</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#141417]/90 px-5 py-3 text-sm font-semibold text-[#FAFAFA] transition-colors duration-150 hover:border-[#71717A] hover:bg-[#1B1B20] sm:flex-none"
-            >
-              <MessageCircle className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-              <span>WhatsApp {gymConfig.contact.phoneDisplay}</span>
-            </a>
-
-            <a
-              href={gymConfig.contact.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#141417]/90 px-5 py-3 text-sm font-semibold text-[#FAFAFA] transition-colors duration-150 hover:border-[#E11D48] hover:bg-[#1B1B20] sm:flex-none"
-            >
-              <Instagram className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-              <span>Follow on Instagram</span>
-            </a>
-
-            <a
-              href={gymConfig.contact.phoneHref}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap px-3 py-2 text-sm font-medium text-[#D4D4D8] transition-colors hover:text-[#FAFAFA]"
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-              <span>Call Gym</span>
-            </a>
+          {/* Emblem Glass Medallion */}
+          <div className="relative flex h-[86%] w-[86%] items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#0A0A0E] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_0_48px_rgba(225,29,72,0.26)]">
+            {!heroImgFailed ? (
+              <img
+                src={gymConfig.identity.heroImageUrl}
+                alt={gymConfig.identity.heroImageAlt}
+                referrerPolicy="no-referrer"
+                onError={() => setHeroImgFailed(true)}
+                className="h-full w-full select-none object-contain p-2.5 drop-shadow-[0_6px_18px_rgba(0,0,0,0.8)]"
+              />
+            ) : (
+              <span className="font-display heading-metallic text-3xl tracking-widest">
+                TMG
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Full-Width Factual Essentials Strip */}
-        <dl className="mt-12 grid grid-cols-2 gap-4 border-t border-[#27272E] pt-8 sm:mt-16 lg:grid-cols-4 lg:gap-8">
-          <div>
-            <dt className="text-xs font-medium text-[#A1A1AA]">Morning Hours</dt>
-            <dd className="tabular-nums mt-1.5 text-base font-semibold text-[#FAFAFA] sm:text-lg">
-              {gymConfig.timings[0].hours}
-            </dd>
+        {/* Wide-tracked Crimson Location Eyebrow */}
+        <p className="eyebrow-label mt-8 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E11D48]" aria-hidden="true" />
+          <span>{gymConfig.identity.shortLocation}</span>
+          <span aria-hidden="true" className="text-white/25">
+            ·
+          </span>
+          <span className="tabular-nums text-[#E4E4E7]">
+            PIN {gymConfig.identity.postalCode}
+          </span>
+        </p>
+
+        {/* Oversized Tight-Tracking Metallic Gradient Display Headline */}
+        <h1 className="font-display heading-metallic mt-4 text-[clamp(3.6rem,11vw,6.8rem)] leading-[0.9] tracking-[0.02em] drop-shadow-[0_8px_32px_rgba(0,0,0,0.9)]">
+          {gymConfig.identity.name}
+        </h1>
+
+        <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base md:text-lg">
+          {gymConfig.identity.heroDescription}
+        </p>
+
+        {/* Clean Glassmorphic Stat Pills */}
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-[#0C0C10]/80 px-4 py-2 text-xs font-medium text-[#E4E4E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md">
+            <Clock className="h-3.5 w-3.5 text-[#E11D48]" aria-hidden="true" />
+            <span className="tabular-nums">{gymConfig.timings[0].shortHours}</span>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-[#A1A1AA]">Evening Hours</dt>
-            <dd className="tabular-nums mt-1.5 text-base font-semibold text-[#FAFAFA] sm:text-lg">
-              {gymConfig.timings[1].hours}
-            </dd>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-[#0C0C10]/80 px-4 py-2 text-xs font-medium text-[#E4E4E7] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md">
+            <Clock className="h-3.5 w-3.5 text-[#E11D48]" aria-hidden="true" />
+            <span className="tabular-nums">{gymConfig.timings[1].shortHours}</span>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-[#A1A1AA]">Membership Starts At</dt>
-            <dd className="tabular-nums mt-1.5 text-base font-semibold text-[#FAFAFA] sm:text-lg">
-              {formatInr(lowestMonthlyPlan.priceInr)} / month
-            </dd>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E11D48]/35 bg-[#E11D48]/10 px-4 py-2 text-xs font-semibold text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md">
+            <span className="tabular-nums">
+              {formatInr(lowestMonthlyPlan.priceInr)}/mo
+            </span>
+            <span aria-hidden="true" className="text-white/30">
+              ·
+            </span>
+            <span className="tabular-nums text-[#FDA4AF]">
+              +{formatInr(gymConfig.pricing.admissionFeeInr)} admission
+            </span>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-[#A1A1AA]">Admission Fee</dt>
-            <dd className="tabular-nums mt-1.5 text-base font-semibold text-[#FAFAFA] sm:text-lg">
-              {formatInr(gymConfig.pricing.admissionFeeInr)} one-time
-            </dd>
-          </div>
-        </dl>
+        </div>
+
+        {/* Primary Shimmer CTA + Luxury Glass Secondary Actions */}
+        <div className="mt-9 flex w-full max-w-2xl flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onBookTrialClick}
+            className="btn-crimson-shimmer inline-flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full px-8 py-3.5 text-sm font-semibold tracking-wide text-white sm:w-auto"
+          >
+            <span>Book Free Trial</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/[0.09] bg-[#0C0C10]/80 px-5 py-3 text-xs font-semibold text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-200 hover:border-[#E11D48]/50 hover:bg-[#121218] hover:shadow-[0_0_24px_rgba(225,29,72,0.2)] active:scale-[0.985] sm:flex-none sm:text-sm"
+          >
+            <MessageCircle className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
+            <span>WhatsApp {gymConfig.contact.phoneDisplay}</span>
+          </a>
+
+          <a
+            href={gymConfig.contact.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/[0.09] bg-[#0C0C10]/80 px-5 py-3 text-xs font-semibold text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition-all duration-200 hover:border-[#E11D48]/50 hover:bg-[#121218] hover:shadow-[0_0_24px_rgba(225,29,72,0.2)] active:scale-[0.985] sm:flex-none sm:text-sm"
+          >
+            <Instagram className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
+            <span>Follow on Instagram</span>
+          </a>
+
+          <a
+            href={gymConfig.contact.phoneHref}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap px-3 py-2 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA] sm:text-sm"
+          >
+            <Phone className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
+            <span>Call Gym</span>
+          </a>
+        </div>
       </div>
     </section>
   );

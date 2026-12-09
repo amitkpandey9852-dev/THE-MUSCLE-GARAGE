@@ -22,6 +22,7 @@ import {
   type TrialFormErrors,
 } from '../utils/enquiry';
 import { GymLocationMap } from './GymLocationMap';
+import { RevealOnScroll } from './RevealOnScroll';
 
 interface TrialAndContactSectionProps {
   nameInputRef: RefObject<HTMLInputElement | null>;
@@ -140,17 +141,20 @@ export function TrialAndContactSection({
   return (
     <section
       id="contact"
-      className="bg-[#101013] py-16 sm:py-24"
+      className="relative overflow-hidden bg-[#08080B] py-20 sm:py-28"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 right-[-8%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(225,29,72,0.12)_0%,rgba(225,29,72,0)_70%)] blur-3xl"
+      />
+
+      <RevealOnScroll className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-[#E11D48]">
-            Book Free Trial &amp; Contact
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
+          <p className="eyebrow-label">Book Free Trial &amp; Contact</p>
+          <h2 className="font-display heading-metallic mt-2.5 text-5xl leading-[0.95] tracking-tight sm:text-6xl">
             Visit {gymConfig.identity.name} Today
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+          <p className="mt-3.5 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
             Book your free trial slot in 30 seconds or contact us directly by phone or WhatsApp.
           </p>
         </div>
@@ -159,9 +163,9 @@ export function TrialAndContactSection({
           {/* Left Column: Free Trial Form */}
           <div
             id="free-trial"
-            className="rounded-lg border border-[#27272E] bg-[#141417] p-6 sm:p-8 lg:col-span-5"
+            className="lux-card lux-card-hover rounded-2xl p-6 sm:p-8 lg:col-span-5"
           >
-            <h3 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
+            <h3 className="font-display heading-metallic text-3xl tracking-tight sm:text-4xl">
               Book Your Free Trial
             </h3>
             <p className="mt-1.5 text-sm text-[#A1A1AA]">
@@ -257,7 +261,7 @@ export function TrialAndContactSection({
                     href={submittedPayload.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#E11D48] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#BE123C]"
+                    className="btn-crimson-shimmer inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-sm font-semibold text-white"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     <span>Send Enquiry on WhatsApp</span>
@@ -269,7 +273,7 @@ export function TrialAndContactSection({
                       onClick={() =>
                         handleCopyText(submittedPayload.messageText, 'enquiry')
                       }
-                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#141417] px-3 py-2 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-[#71717A]"
+                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-white/25"
                     >
                       {copiedEnquiry ? (
                         <>
@@ -287,7 +291,7 @@ export function TrialAndContactSection({
                     <button
                       type="button"
                       onClick={handleResetForm}
-                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-[#27272E] px-3 py-2 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-white"
+                      className="inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-white/[0.08] px-3 py-2 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-white"
                     >
                       Edit Details
                     </button>
@@ -324,10 +328,10 @@ export function TrialAndContactSection({
                     }}
                     aria-invalid={Boolean(errors.name)}
                     aria-describedby={errors.name ? 'trial-name-error' : undefined}
-                    className={`mt-2 block min-h-[46px] w-full rounded-md border bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder-[#52525B] transition-colors focus:outline-none ${
+                    className={`mt-2 block min-h-[46px] w-full rounded-xl border bg-[#050507] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder-[#52525B] transition-colors focus:outline-none ${
                       errors.name
                         ? 'border-[#E11D48]'
-                        : 'border-[#27272E] focus:border-[#E11D48]'
+                        : 'border-white/[0.08] focus:border-[#E11D48]'
                     }`}
                   />
                   {errors.name && (
@@ -366,10 +370,10 @@ export function TrialAndContactSection({
                     }}
                     aria-invalid={Boolean(errors.phone)}
                     aria-describedby={errors.phone ? 'trial-phone-error' : undefined}
-                    className={`tabular-nums mt-2 block min-h-[46px] w-full rounded-md border bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder-[#52525B] transition-colors focus:outline-none ${
+                    className={`tabular-nums mt-2 block min-h-[46px] w-full rounded-xl border bg-[#050507] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder-[#52525B] transition-colors focus:outline-none ${
                       errors.phone
                         ? 'border-[#E11D48]'
-                        : 'border-[#27272E] focus:border-[#E11D48]'
+                        : 'border-white/[0.08] focus:border-[#E11D48]'
                     }`}
                   />
                   {errors.phone && (
@@ -409,14 +413,14 @@ export function TrialAndContactSection({
                     aria-describedby={
                       errors.preferredTime ? 'trial-time-error' : undefined
                     }
-                    className={`mt-2 block min-h-[46px] w-full rounded-md border bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] transition-colors focus:outline-none ${
+                    className={`mt-2 block min-h-[46px] w-full rounded-xl border bg-[#050507] px-3.5 py-2.5 text-sm text-[#FAFAFA] transition-colors focus:outline-none ${
                       errors.preferredTime
                         ? 'border-[#E11D48]'
-                        : 'border-[#27272E] focus:border-[#E11D48]'
+                        : 'border-white/[0.08] focus:border-[#E11D48]'
                     }`}
                   >
                     {gymConfig.enquiry.preferredTimeOptions.map((option) => (
-                      <option key={option} value={option} className="bg-[#0A0A0B]">
+                      <option key={option} value={option} className="bg-[#050507]">
                         {option}
                       </option>
                     ))}
@@ -436,7 +440,7 @@ export function TrialAndContactSection({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex min-h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-[#E11D48] px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#BE123C] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn-crimson-shimmer flex min-h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? 'Preparing Request...' : 'Continue to Book Free Trial'}
                 </button>
@@ -452,7 +456,7 @@ export function TrialAndContactSection({
           <div className="space-y-6 lg:col-span-7">
             <GymLocationMap />
 
-            <div className="rounded-lg border border-[#27272E] bg-[#141417] p-6">
+            <div className="lux-card lux-card-hover rounded-2xl p-6 sm:p-7">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#A1A1AA]">
@@ -511,10 +515,10 @@ export function TrialAndContactSection({
               </div>
 
               {/* Direct Call, WhatsApp & Instagram Buttons */}
-              <div className="mt-6 grid grid-cols-1 gap-3 border-t border-[#27272E] pt-6 sm:grid-cols-3">
+              <div className="mt-6 grid grid-cols-1 gap-3 border-t border-white/[0.07] pt-6 sm:grid-cols-3">
                 <a
                   href={gymConfig.contact.phoneHref}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#1B1B20] px-4 py-3 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-[#71717A] hover:bg-[#24242B] sm:text-sm"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-semibold text-[#FAFAFA] transition-all hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.985] sm:text-sm"
                 >
                   <Phone className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
                   <span className="tabular-nums">
@@ -526,7 +530,7 @@ export function TrialAndContactSection({
                   href={generalWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#E11D48] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#BE123C] sm:text-sm"
+                  className="btn-crimson-shimmer inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-3 text-xs font-semibold text-white sm:text-sm"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   <span>Message on WhatsApp</span>
@@ -536,7 +540,7 @@ export function TrialAndContactSection({
                   href={gymConfig.contact.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#1B1B20] px-4 py-3 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-[#E11D48] hover:bg-[#24242B] sm:text-sm"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-semibold text-[#FAFAFA] transition-all hover:border-[#E11D48]/60 hover:bg-white/[0.08] active:scale-[0.985] sm:text-sm"
                 >
                   <Instagram className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
                   <span>Follow on Instagram</span>
@@ -545,7 +549,7 @@ export function TrialAndContactSection({
             </div>
           </div>
         </div>
-      </div>
+      </RevealOnScroll>
     </section>
   );
 }

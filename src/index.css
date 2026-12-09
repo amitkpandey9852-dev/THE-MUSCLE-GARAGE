@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* 60-30-10 Dark Fitness Theme Tokens */
-  --color-obsidian: #0A0A0B;
-  --color-surface: #141417;
-  --color-surface-elevated: #1B1B20;
-  --color-hairline: #27272E;
+  /* Luxury Obsidian & Crimson Editorial Tokens */
+  --color-obsidian: #050507;
+  --color-obsidian-alt: #08080B;
+  --color-card: #0C0C10;
+  --color-card-elevated: #121218;
   --color-accent: #E11D48;
   --color-accent-hover: #BE123C;
   --color-ink: #FAFAFA;
@@ -20,10 +20,12 @@
     background-color: var(--color-obsidian);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: 5.5rem;
   }
 
   body {
+    background-color: var(--color-obsidian);
+    color: var(--color-ink);
     overflow-x: hidden;
   }
 
@@ -36,22 +38,196 @@
   button,
   a,
   input,
-  select {
+  select,
+  textarea {
     outline-color: var(--color-accent);
   }
 }
 
 .font-display {
   font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  font-synthesis-weight: none;
+}
+
+/* Metallic white-to-silver editorial display headings */
+.heading-metallic {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f5 54%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Uppercase wide-tracked crimson editorial micro-label */
+.eyebrow-label {
+  font-size: 0.7rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #e11d48;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* Ultra-fine tactile grain overlay across the obsidian canvas */
+.obsidian-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+/* Luxury obsidian glass card with hairline border & subtle top-edge light reflection */
+.lux-card {
+  background-color: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 44px rgba(0, 0, 0, 0.55);
+  transition:
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lux-card-hover:hover {
+  border-color: rgba(225, 29, 72, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 22px 54px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(225, 29, 72, 0.18);
+}
+
+/* Keep glass-card aliases mapped to luxury obsidian tokens for seamless compatibility */
+.glass-card {
+  background-color: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 44px rgba(0, 0, 0, 0.55);
+  transition:
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-card-hover:hover {
+  border-color: rgba(225, 29, 72, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 22px 54px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(225, 29, 72, 0.18);
+}
+
+/* Glowing crimson primary CTA with diagonal shimmer hover sweep */
+.btn-crimson-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 48%, #be123c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 30px rgba(225, 29, 72, 0.38);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-crimson-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-crimson-shimmer:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 14px 40px rgba(225, 29, 72, 0.52);
+  filter: brightness(1.04);
+}
+
+.btn-crimson-shimmer:hover::after {
+  transform: translateX(120%) skewX(-18deg);
+}
+
+.btn-crimson-shimmer:active {
+  transform: scale(0.985);
+}
+
+/* Hero emblem slow rotating crimson halo ring & breathing aura */
+@keyframes halo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes halo-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.04);
+  }
+}
+
+.hero-halo-spin {
+  animation: halo-spin 22s linear infinite;
+}
+
+.hero-halo-breathe {
+  animation: halo-breathe 5.5s ease-in-out infinite;
+}
+
+/* Buttery editorial scroll-reveal fade-up (compositor-only transform + opacity) */
+.reveal-section {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-section.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .reveal-section {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-halo-spin,
+  .hero-halo-breathe {
+    animation: none !important;
   }
 
   *,

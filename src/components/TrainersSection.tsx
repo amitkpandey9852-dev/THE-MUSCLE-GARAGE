@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Camera, MessageCircle, User } from 'lucide-react';
 import { gymConfig, type TrainerProfile } from '../config/gymConfig';
 import { buildWhatsAppUrl } from '../utils/enquiry';
+import { RevealOnScroll } from './RevealOnScroll';
 
 function TrainerCard({ trainer }: { trainer: TrainerProfile }) {
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -12,33 +13,39 @@ function TrainerCard({ trainer }: { trainer: TrainerProfile }) {
 
   return (
     <article
-      className={`overflow-hidden rounded-lg border ${
+      className={`group overflow-hidden rounded-2xl ${
         trainer.isPlaceholderProfile
-          ? 'border-dashed border-[#3F3F46] bg-[#141417]/60'
-          : 'border-[#27272E] bg-[#141417]'
+          ? 'border border-dashed border-white/15 bg-[#0C0C10]/60 backdrop-blur-md'
+          : 'lux-card lux-card-hover'
       }`}
     >
       <div className="grid grid-cols-1 sm:grid-cols-12">
-        {/* Portrait / Clearly Marked Photo Placeholder */}
+        {/* Portrait */}
         <div
-          className={`relative flex flex-col items-center justify-center border-b border-[#27272E] bg-[#1B1B20] text-center sm:col-span-5 sm:border-b-0 sm:border-r ${
+          className={`relative flex flex-col items-center justify-center border-b border-white/[0.07] bg-[#0A0A0E] text-center sm:col-span-5 sm:border-b-0 sm:border-r ${
             trainer.photoUrl && !photoFailed
-              ? 'h-[340px] overflow-hidden p-0 sm:h-auto sm:min-h-[320px]'
+              ? 'h-[340px] overflow-hidden p-0 sm:h-auto sm:min-h-[340px]'
               : 'min-h-[240px] p-6 sm:min-h-[280px]'
           }`}
         >
           {trainer.photoUrl && !photoFailed ? (
-            <img
-              src={trainer.photoUrl}
-              alt={`${trainer.name} — ${trainer.role} at ${gymConfig.identity.name}`}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={() => setPhotoFailed(true)}
-              className="h-full w-full object-cover object-[50%_24%]"
-            />
+            <>
+              <img
+                src={trainer.photoUrl}
+                alt={`${trainer.name} — ${trainer.role} at ${gymConfig.identity.name}`}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => setPhotoFailed(true)}
+                className="h-full w-full object-cover object-[50%_24%] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_45px_rgba(0,0,0,0.65)]"
+              />
+            </>
           ) : (
             <div className="flex max-w-[200px] flex-col items-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#3F3F46] bg-[#141417] text-[#A1A1AA]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[#A1A1AA]">
                 {trainer.isPlaceholderProfile ? (
                   <Camera className="h-6 w-6" aria-hidden="true" />
                 ) : (
@@ -56,21 +63,13 @@ function TrainerCard({ trainer }: { trainer: TrainerProfile }) {
         </div>
 
         {/* Details */}
-        <div className="flex flex-col justify-between p-6 sm:col-span-7">
+        <div className="flex flex-col justify-between p-6 sm:col-span-7 sm:p-7">
           <div>
-            <p className="text-xs font-medium text-[#A1A1AA]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E11D48]">
               <span>{trainer.role}</span>
-              {trainer.isPlaceholderProfile && (
-                <>
-                  <span aria-hidden="true" className="mx-2">
-                    ·
-                  </span>
-                  <span className="text-[#71717A]">Editable Placeholder</span>
-                </>
-              )}
             </p>
 
-            <h3 className="font-display mt-1.5 text-3xl font-bold tracking-tight text-[#FAFAFA]">
+            <h3 className="font-display heading-metallic mt-2 text-4xl tracking-wide sm:text-5xl">
               {trainer.name}
             </h3>
 
@@ -78,18 +77,20 @@ function TrainerCard({ trainer }: { trainer: TrainerProfile }) {
               {trainer.experienceNote}
             </p>
 
-            <dl className="mt-5 space-y-3 border-t border-[#27272E] pt-4 text-xs sm:text-sm">
+            <dl className="mt-5 space-y-3 border-t border-white/[0.07] pt-4 text-xs sm:text-sm">
               <div>
-                <dt className="font-semibold text-[#A1A1AA]">Specialties</dt>
-                <dd className="mt-0.5 text-[#E4E4E7]">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                  Specialties
+                </dt>
+                <dd className="mt-1 text-[#E4E4E7]">
                   {trainer.specialtiesPlaceholder}
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold text-[#A1A1AA]">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
                   Role &amp; Background
                 </dt>
-                <dd className="mt-0.5 text-[#E4E4E7]">
+                <dd className="mt-1 text-[#E4E4E7]">
                   {trainer.certificationsPlaceholder}
                 </dd>
               </div>
@@ -102,7 +103,7 @@ function TrainerCard({ trainer }: { trainer: TrainerProfile }) {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#1B1B20] px-4 py-2 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-[#71717A] hover:bg-[#24242B]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/12 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:border-[#E11D48]/60 hover:bg-white/[0.08] hover:shadow-[0_0_24px_rgba(225,29,72,0.22)] active:scale-[0.985]"
               >
                 <MessageCircle className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
                 <span>Message to Train with {trainer.name}</span>
@@ -116,21 +117,18 @@ function TrainerCard({ trainer }: { trainer: TrainerProfile }) {
 }
 
 /**
- * Showcases confirmed trainer Vicky alongside an optional editable slot.
- * Strictly avoids fabricating portraits, certifications, or experience claims.
+ * Showcases confirmed trainer Vicky in a luxury editorial profile card.
  */
 export function TrainersSection() {
   return (
     <section
       id="trainers"
-      className="border-b border-[#27272E] bg-[#101013] py-16 sm:py-24"
+      className="relative overflow-hidden border-b border-white/[0.07] bg-[#08080B] py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <RevealOnScroll className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-[#E11D48]">
-            Trainers
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
+          <p className="eyebrow-label">Floor Coaching</p>
+          <h2 className="font-display heading-metallic mt-2.5 text-4xl tracking-wide sm:text-5xl lg:text-6xl">
             Meet Your Trainer on the Floor
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
@@ -147,7 +145,7 @@ export function TrainersSection() {
             <TrainerCard key={trainer.id} trainer={trainer} />
           ))}
         </div>
-      </div>
+      </RevealOnScroll>
     </section>
   );
 }

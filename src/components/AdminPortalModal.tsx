@@ -17,6 +17,7 @@ import {
   Search,
   Star,
   Trash2,
+  Trophy,
   Users,
   X,
   XCircle,
@@ -36,6 +37,7 @@ import {
   type ReviewModerationStatus,
   type WorkoutDaySplit,
 } from '../utils/gymStore';
+import { AdminLeaderboardTab } from './AdminLeaderboardTab';
 
 interface AdminPortalModalProps {
   isOpen: boolean;
@@ -43,7 +45,7 @@ interface AdminPortalModalProps {
   store: GymStore;
 }
 
-type AdminTab = 'members' | 'enquiries' | 'reviews';
+type AdminTab = 'members' | 'enquiries' | 'reviews' | 'leaderboard';
 type MemberFilter = 'All' | MembershipHealthStatus;
 type ReviewFilter = 'all' | ReviewModerationStatus;
 
@@ -62,6 +64,27 @@ function formatDateTime(iso: string): string {
 function buildEnquiryReplyUrl(phone: string, name: string, preferredTime: string): string {
   const cleanPhone = normalizeIndianPhone(phone);
   const text = `Hi ${name}, this is ${gymConfig.identity.name} (Surajgarha). Thanks for booking your free trial for ${preferredTime}. Looking forward to seeing you at the gym!`;
+  return `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(text)}`;
+}
+
+function buildFeeReminderWhatsAppUrl(
+  member: GymMember,
+  remainingDays: number
+): string {
+  const cleanPhone = normalizeIndianPhone(member.phone);
+  const timingPhrase =
+    remainingDays < 0
+      ? `expired on ${formatDisplayDate(member.expiryDate)}`
+      : remainingDays === 0
+        ? `expires today (${formatDisplayDate(member.expiryDate)})`
+        : `is expiring in ${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} (${formatDisplayDate(member.expiryDate)})`;
+
+  const text = [
+    `Hi ${member.name}, friendly reminder from ${gymConfig.identity.name} (RajaBazar, Surajgarha).`,
+    `Your ${member.plan} membership (ID: ${member.id}) ${timingPhrase}.`,
+    `Please renew your fee at the gym desk or reply here to keep your training uninterrupted. See you on the floor!`,
+  ].join('\n');
+
   return `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -240,19 +263,44 @@ export function AdminPortalModal({
     setEditError('');
   };
 
-  // Compute member counts
+  // Compute member counts + members expiring within 7 days (0..7 days left)
   const memberStats = store.members.reduce(
     (acc, member) => {
-      const { status } = getMembershipStatus(member.expiryDate);
+      const { status, remainingDays } = getMembershipStatus(member.expiryDate);
       acc.total += 1;
       if (status === 'Active') acc.active += 1;
       if (status === 'Due Soon') acc.dueSoon += 1;
       if (status === 'Expired') acc.expired += 1;
       if (member.feeStatus === 'Pending') acc.pendingFees += 1;
+      if (remainingDays >= 0 && remainingDays <= 7) {
+        acc.expiringWithin7Days += 1;
+      }
       return acc;
     },
-    { total: 0, active: 0, dueSoon: 0, expired: 0, pendingFees: 0 }
+    {
+      total: 0,
+      active: 0,
+      dueSoon: 0,
+      expired: 0,
+      pendingFees: 0,
+      expiringWithin7Days: 0,
+    }
   );
+
+  const expiringWithin7DaysMembers = store.members
+    .map((member) => ({
+      member,
+      ...getMembershipStatus(member.expiryDate),
+    }))
+    .filter((item) => item.remainingDays >= 0 && item.remainingDays <= 7)
+    .sort((a, b) => a.remainingDays - b.remainingDays);
+
+  const pendingFeeMembers = store.members
+    .filter((m) => m.feeStatus === 'Pending')
+    .map((member) => ({
+      member,
+      ...getMembershipStatus(member.expiryDate),
+    }));
 
   const filteredMembers = store.members.filter((member) => {
     const { status } = getMembershipStatus(member.expiryDate);
@@ -289,22 +337,22 @@ export function AdminPortalModal({
       aria-modal="true"
       aria-label="Admin Management Panel"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0B]/92 p-3 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/85 p-3 backdrop-blur-md sm:p-4"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className={`relative flex w-full flex-col overflow-hidden rounded-lg border border-[#27272E] bg-[#141417] shadow-2xl ${
+        className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0C10]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
           isAuthenticated ? 'max-h-[92vh] max-w-5xl' : 'max-w-md'
         }`}
       >
         {!isAuthenticated ? (
           <div>
-            <div className="flex items-center justify-between border-b border-[#27272E] px-5 py-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E11D48]">
+                <p className="eyebrow-label text-[10px]">
                   Management Access
                 </p>
-                <h2 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[#FAFAFA]">
+                <h2 className="font-display heading-metallic mt-0.5 text-3xl tracking-tight">
                   Admin Login
                 </h2>
               </div>
@@ -312,7 +360,7 @@ export function AdminPortalModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close admin login"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#3F3F46] bg-[#1B1B20] text-[#FAFAFA] hover:border-[#E11D48]"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#FAFAFA] hover:border-[#E11D48]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -379,7 +427,7 @@ export function AdminPortalModal({
 
               <button
                 type="submit"
-                className="flex min-h-[46px] w-full cursor-pointer items-center justify-center rounded-md bg-[#E11D48] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#BE123C]"
+                className="btn-crimson-shimmer flex min-h-[46px] w-full cursor-pointer items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold text-white"
               >
                 Unlock Admin Panel
               </button>
@@ -393,12 +441,12 @@ export function AdminPortalModal({
         ) : (
           <>
             {/* Admin Header */}
-            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#27272E] px-5 py-4 sm:px-6">
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.07] px-5 py-4 sm:px-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E11D48]">
+                <p className="eyebrow-label text-[10px]">
                   {gymConfig.identity.name} · Admin Panel
                 </p>
-                <h2 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[#FAFAFA]">
+                <h2 className="font-display heading-metallic mt-0.5 text-2xl tracking-tight sm:text-3xl">
                   Gym Management Dashboard
                 </h2>
               </div>
@@ -407,7 +455,7 @@ export function AdminPortalModal({
                 <button
                   type="button"
                   onClick={handleAdminSignOut}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[#3F3F46] bg-[#1B1B20] px-3 text-xs font-medium text-[#E4E4E7] hover:border-[#71717A]"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-medium text-[#E4E4E7] hover:border-white/25"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>Lock</span>
@@ -416,18 +464,124 @@ export function AdminPortalModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close admin panel"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#3F3F46] bg-[#1B1B20] text-[#FAFAFA] hover:border-[#E11D48]"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#FAFAFA] hover:border-[#E11D48]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* 3 Primary Admin Tabs */}
+            {/* Quick Stats & Fee Expiry Alerts Bar (Visible Across All Tabs) */}
+            <div className="shrink-0 border-b border-white/[0.07] bg-[#08080B] px-4 py-3 sm:px-6">
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300/80">
+                    Active Members
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-lg font-bold text-emerald-300 sm:text-xl">
+                    {memberStats.active}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-300/80">
+                    Pending Fees
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-lg font-bold text-amber-300 sm:text-xl">
+                    {memberStats.pendingFees}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#E11D48]/30 bg-[#E11D48]/[0.08] px-3 py-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FDA4AF]">
+                    Expiring ≤ 7 Days
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-lg font-bold text-[#FAFAFA] sm:text-xl">
+                    {memberStats.expiringWithin7Days}
+                  </p>
+                </div>
+              </div>
+
+              {(expiringWithin7DaysMembers.length > 0 ||
+                pendingFeeMembers.length > 0) && (
+                <div className="mt-2.5 max-h-32 space-y-1.5 overflow-y-auto pr-1">
+                  {expiringWithin7DaysMembers.map(({ member, remainingDays }) => (
+                    <div
+                      key={`exp-${member.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-[#0C0C10] px-3 py-2 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <AlertTriangle
+                          className="h-3.5 w-3.5 shrink-0 text-amber-300"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate font-semibold text-[#FAFAFA]">
+                          {member.name}
+                        </span>
+                        <span className="tabular-nums text-[11px] text-[#71717A]">
+                          ({member.id})
+                        </span>
+                        <span className="tabular-nums rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                          {remainingDays === 0
+                            ? 'Expires Today'
+                            : `Expires in ${remainingDays}d`}
+                        </span>
+                      </div>
+
+                      <a
+                        href={buildFeeReminderWhatsAppUrl(member, remainingDays)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E11D48] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#BE123C]"
+                      >
+                        <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                        <span>Send WhatsApp Fee Reminder</span>
+                      </a>
+                    </div>
+                  ))}
+
+                  {expiringWithin7DaysMembers.length === 0 &&
+                    pendingFeeMembers.slice(0, 3).map(({ member, remainingDays }) => (
+                      <div
+                        key={`pend-${member.id}`}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-[#0C0C10] px-3 py-2 text-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <AlertTriangle
+                            className="h-3.5 w-3.5 shrink-0 text-amber-300"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate font-semibold text-[#FAFAFA]">
+                            {member.name}
+                          </span>
+                          <span className="tabular-nums text-[11px] text-[#71717A]">
+                            ({member.id})
+                          </span>
+                          <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                            Fee Pending
+                          </span>
+                        </div>
+
+                        <a
+                          href={buildFeeReminderWhatsAppUrl(member, remainingDays)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E11D48] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#BE123C]"
+                        >
+                          <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                          <span>Send WhatsApp Fee Reminder</span>
+                        </a>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            {/* 4 Primary Admin Tabs */}
             <div
               role="tablist"
               aria-label="Admin sections"
-              className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#27272E] bg-[#101013] px-4 pt-2 sm:px-6"
+              className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.07] bg-[#0C0C10] px-4 pt-2 sm:px-6"
             >
               <button
                 type="button"
@@ -482,6 +636,24 @@ export function AdminPortalModal({
                 <span className="tabular-nums text-xs text-[#71717A]">
                   ({store.reviews.length}
                   {pendingReviewsCount > 0 ? ` · ${pendingReviewsCount} pending` : ''})
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'leaderboard'}
+                onClick={() => setActiveTab('leaderboard')}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  activeTab === 'leaderboard'
+                    ? 'border-[#E11D48] text-[#FAFAFA]'
+                    : 'border-transparent text-[#A1A1AA] hover:text-[#FAFAFA]'
+                }`}
+              >
+                <Trophy className="h-4 w-4 text-amber-300" />
+                <span>Leaderboard</span>
+                <span className="tabular-nums text-xs text-[#71717A]">
+                  ({store.leaderboard.filter((e) => !e.archived).length})
                 </span>
               </button>
             </div>
@@ -1458,6 +1630,13 @@ export function AdminPortalModal({
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* ============================================================
+                  TAB 4: MONTHLY STRENGTH LEADERBOARD
+              ============================================================ */}
+              {activeTab === 'leaderboard' && (
+                <AdminLeaderboardTab store={store} />
               )}
             </div>
           </>
