@@ -60,12 +60,12 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.post('/api/diet-coach', async (req: Request, res: Response) => {
+  const handleCoachRequest = async (req: Request, res: Response) => {
     const ip = getClientIp(req);
     const rate = checkIpRateLimit(ip);
     if (!rate.allowed) {
       res.status(429).json({
-        error: `Too many requests from your device. Please wait ${Math.ceil((rate.retryAfterSec ?? 60) / 60)} minute(s) or book a Free Trial to talk directly with Trainer Vicky.`,
+        error: `Too many requests from your device. Please wait ${Math.ceil((rate.retryAfterSec ?? 60) / 60)} minute(s) or book a Free Trial to talk directly with Coach Vicky.`,
       });
       return;
     }
@@ -79,13 +79,16 @@ async function startServer() {
     const result = await generateDietCoachReply(parsed.data);
     if (result.error || !result.reply) {
       res.status(result.status || 500).json({
-        error: result.error || 'Failed to generate diet plan.',
+        error: result.error || 'Failed to generate coach response.',
       });
       return;
     }
 
     res.json({ reply: result.reply });
-  });
+  };
+
+  app.post('/api/coach', handleCoachRequest);
+  app.post('/api/diet-coach', handleCoachRequest);
 
   if (!IS_PRODUCTION) {
     const { createServer: createViteServer } = await import('vite');

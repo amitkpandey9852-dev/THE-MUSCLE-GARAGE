@@ -1,5 +1,5 @@
 import process from 'node:process';
-import { GoogleGenAI, ThinkingLevel, type Content } from '@google/genai';
+import { GoogleGenAI, type Content } from '@google/genai';
 
 export type CoachMode = 'diet' | 'workout';
 export type DietType = 'veg' | 'non-veg';
@@ -307,8 +307,8 @@ function mapGeminiError(err: unknown): { status: number; message: string } {
   };
 }
 
-const PRIMARY_MODEL = 'gemini-4-hydrogen';
-const FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+const PRIMARY_MODEL = 'gemini-2.5-flash';
+const FALLBACK_MODEL = 'gemini-2.5-flash-lite';
 
 export async function generateDietCoachReply(
   req: DietCoachRequest
@@ -335,29 +335,19 @@ export async function generateDietCoachReply(
 
   const systemInstruction = buildSystemInstruction(req);
 
-  const attempts: Array<{ model: string; useThinkingLow: boolean }> = [
-    { model: PRIMARY_MODEL, useThinkingLow: true },
-    { model: FALLBACK_MODEL, useThinkingLow: false },
-  ];
+  const models = [PRIMARY_MODEL, FALLBACK_MODEL];
 
   let lastError: unknown = null;
 
-  for (let i = 0; i < attempts.length; i++) {
-    const { model, useThinkingLow } = attempts[i];
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
     try {
       const response = await ai.models.generateContent({
         model,
         contents,
-        config: useThinkingLow
-          ? {
-              systemInstruction,
-              thinkingConfig: {
-                thinkingLevel: ThinkingLevel.LOW,
-              },
-            }
-          : {
-              systemInstruction,
-            },
+        config: {
+          systemInstruction,
+        },
       });
 
       const text = (response.text ?? '').trim();
@@ -370,7 +360,7 @@ export async function generateDietCoachReply(
       return { reply: text };
     } catch (err: unknown) {
       lastError = err;
-      if (i < attempts.length - 1 && isRetryableError(err)) {
+      if (i < models.length - 1 && isRetryableError(err)) {
         continue;
       }
       break;
