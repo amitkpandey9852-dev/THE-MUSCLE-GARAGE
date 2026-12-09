@@ -1,0 +1,6 @@
+{
+  "name": "The Muscle Garage",
+  "description": "Mobile-first gym website for The Muscle Garage in Salempur, Surajgarha, Lakhisarai (811106). View timings, membership fees, facilities, trainers, and book a free trial or message on WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
