@@ -233,10 +233,9 @@ export const gymConfig: GymConfig = {
     tagline: 'Train Hard in Surajgarha. Simple Plans, Zero Excuses.',
     heroDescription:
       'Local strength and cardio gym near Cinema Hall, Salempur Road, RajaBazar, Surajgarha (811106). Straightforward pricing starting at ₹500/month, morning and evening hours, and hands-on floor guidance.',
-    heroImageUrl:
-      '/assets/aistudio/Gemini_Generated_Image_aybt1caybt1caybt_35994dab.png',
+    heroImageUrl: '/assets/aistudio/muscle_garage_logo.webp',
     heroImageAlt: 'The Muscle Garage Gym official emblem logo',
-    logoUrl: '/assets/aistudio/Gemini_Generated_Image_aybt1caybt1caybt_35994dab.png',
+    logoUrl: '/assets/aistudio/muscle_garage_logo.webp',
     logoAlt: 'The Muscle Garage Gym Surajgarha Logo',
   },
 

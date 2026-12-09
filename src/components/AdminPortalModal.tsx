@@ -13,6 +13,7 @@ import {
   MessageCircle,
   MessageSquare,
   Plus,
+  RefreshCw,
   Search,
   Star,
   Trash2,
@@ -487,6 +488,32 @@ export function AdminPortalModal({
 
             {/* Scrollable Tab Panel */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              {store.syncError && (
+                <div
+                  role="alert"
+                  className="mb-5 flex flex-col justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200 sm:flex-row sm:items-center"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
+                      aria-hidden="true"
+                    />
+                    <span>{store.syncError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={store.isSyncing}
+                    onClick={() => void store.refreshFromSupabase()}
+                    className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded border border-amber-400/50 bg-[#141417] px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${store.isSyncing ? 'animate-spin' : ''}`}
+                    />
+                    <span>{store.isSyncing ? 'Syncing...' : 'Retry Sync'}</span>
+                  </button>
+                </div>
+              )}
+
               {/* TAB 1: MEMBERS */}
               {activeTab === 'members' && (
                 <div className="space-y-5">

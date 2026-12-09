@@ -343,12 +343,36 @@ function mapRowToMember(row: SupabaseMemberRow): GymMember {
   };
 }
 
+interface SupabaseResult<T = unknown> {
+  ok: boolean;
+  data: T | null;
+  error?: string;
+}
+
+async function parseSupabaseError(res: Response): Promise<string> {
+  try {
+    const json = (await res.json()) as {
+      code?: string;
+      message?: string;
+      hint?: string;
+    };
+    if (json.code === '42501') {
+      return `Supabase permission denied (42501): ${json.message ?? 'Missing GRANT/RLS policy for anon role'}. Run the GRANT + RLS SQL in Supabase SQL Editor.`;
+    }
+    return json.message
+      ? `Supabase error (${res.status}): ${json.message}`
+      : `Supabase request failed (HTTP ${res.status}).`;
+  } catch {
+    return `Supabase request failed (HTTP ${res.status}).`;
+  }
+}
+
 async function supabaseFetchRows<T>(
   table: string,
   orderedQuery: string
-): Promise<T[] | null> {
+): Promise<SupabaseResult<T[]>> {
   const cfg = getSupabaseConfig();
-  if (!cfg.enabled) return null;
+  if (!cfg.enabled) return { ok: false, data: null };
 
   try {
     const res = await fetch(`${cfg.url}/rest/v1/${table}${orderedQuery}`, {
@@ -356,7 +380,7 @@ async function supabaseFetchRows<T>(
       headers: buildSupabaseHeaders(cfg.apiKey),
     });
     if (res.ok) {
-      return (await res.json()) as T[];
+      return { ok: true, data: (await res.json()) as T[] };
     }
     // Fallback if a table was created without a `created_at` column
     if (res.status === 400 && orderedQuery.includes('order=')) {
@@ -365,12 +389,17 @@ async function supabaseFetchRows<T>(
         headers: buildSupabaseHeaders(cfg.apiKey),
       });
       if (fallbackRes.ok) {
-        return (await fallbackRes.json()) as T[];
+        return { ok: true, data: (await fallbackRes.json()) as T[] };
       }
+      return { ok: false, data: null, error: await parseSupabaseError(fallbackRes) };
     }
-    return null;
+    return { ok: false, data: null, error: await parseSupabaseError(res) };
   } catch {
-    return null;
+    return {
+      ok: false,
+      data: null,
+      error: 'Could not reach Supabase right now (working offline with local cache).',
+    };
   }
 }
 
@@ -380,9 +409,9 @@ async function supabaseMutate(
   query = '',
   body?: unknown,
   prefer = 'return=minimal'
-): Promise<boolean> {
+): Promise<{ ok: boolean; error?: string }> {
   const cfg = getSupabaseConfig();
-  if (!cfg.enabled) return false;
+  if (!cfg.enabled) return { ok: false };
 
   try {
     const extraHeaders: Record<string, string> = { Prefer: prefer };
@@ -394,9 +423,13 @@ async function supabaseMutate(
       headers: buildSupabaseHeaders(cfg.apiKey, extraHeaders),
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return res.ok;
+    if (res.ok) return { ok: true };
+    return { ok: false, error: await parseSupabaseError(res) };
   } catch {
-    return false;
+    return {
+      ok: false,
+      error: 'Could not reach Supabase right now (saved locally only).',
+    };
   }
 }
 
@@ -404,13 +437,14 @@ async function fetchAllFromSupabase(): Promise<{
   members: GymMember[] | null;
   enquiries: TrialEnquiryRecord[] | null;
   reviews: MemberReviewRecord[] | null;
+  error: string | null;
 }> {
   const cfg = getSupabaseConfig();
   if (!cfg.enabled) {
-    return { members: null, enquiries: null, reviews: null };
+    return { members: null, enquiries: null, reviews: null, error: null };
   }
 
-  const [memberRows, enquiryRows, reviewRows] = await Promise.all([
+  const [memberRes, enquiryRes, reviewRes] = await Promise.all([
     supabaseFetchRows<SupabaseMemberRow>(
       cfg.membersTable,
       '?select=*&order=created_at.desc'
@@ -425,10 +459,13 @@ async function fetchAllFromSupabase(): Promise<{
     ),
   ]);
 
+  const firstError =
+    memberRes.error || enquiryRes.error || reviewRes.error || null;
+
   return {
-    members: memberRows ? memberRows.map(mapRowToMember) : null,
-    enquiries: enquiryRows
-      ? enquiryRows.map((row) => ({
+    members: memberRes.data ? memberRes.data.map(mapRowToMember) : null,
+    enquiries: enquiryRes.data
+      ? enquiryRes.data.map((row) => ({
           id: row.id,
           name: row.name,
           phone: normalizeIndianPhone(row.phone),
@@ -438,8 +475,8 @@ async function fetchAllFromSupabase(): Promise<{
           createdAt: row.created_at,
         }))
       : null,
-    reviews: reviewRows
-      ? reviewRows.map((row) => ({
+    reviews: reviewRes.data
+      ? reviewRes.data.map((row) => ({
           id: row.id,
           name: row.name,
           rating: row.rating,
@@ -449,6 +486,7 @@ async function fetchAllFromSupabase(): Promise<{
           createdAt: row.created_at,
         }))
       : null,
+    error: firstError,
   };
 }
 
@@ -483,12 +521,34 @@ export function useGymStore() {
       )
   );
 
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+
   // Refs keep latest snapshots accessible outside React state updaters so network writes fire exactly once
   const membersRef = useRef<GymMember[]>(members);
   membersRef.current = members;
   const enquiriesRef = useRef<TrialEnquiryRecord[]>(enquiries);
   enquiriesRef.current = enquiries;
   const seededRemoteRef = useRef(false);
+
+  const runMutation = useCallback(
+    async (
+      table: string,
+      method: 'POST' | 'PATCH' | 'DELETE',
+      query = '',
+      body?: unknown,
+      prefer = 'return=minimal'
+    ) => {
+      const result = await supabaseMutate(table, method, query, body, prefer);
+      if (result.ok) {
+        setSyncError(null);
+      } else if (result.error) {
+        setSyncError(result.error);
+      }
+      return result;
+    },
+    []
+  );
 
   const refreshFromSupabase = useCallback(async (): Promise<{
     members: GymMember[];
@@ -498,8 +558,15 @@ export function useGymStore() {
       return { members: membersRef.current };
     }
 
+    setIsSyncing(true);
     const remote = await fetchAllFromSupabase();
     let resolvedMembers = membersRef.current;
+
+    if (remote.error) {
+      setSyncError(remote.error);
+    } else {
+      setSyncError(null);
+    }
 
     if (remote.members !== null) {
       if (remote.members.length > 0) {
@@ -510,14 +577,14 @@ export function useGymStore() {
         // Fresh empty Supabase table — seed demo accounts once so TMG-101 works everywhere
         seededRemoteRef.current = true;
         const defaults = createDefaultMembers();
-        const seeded = await supabaseMutate(
+        const seedRes = await runMutation(
           cfg.membersTable,
           'POST',
           '',
           defaults.map(mapMemberToRow),
           'resolution=ignore-duplicates,return=minimal'
         );
-        if (seeded) {
+        if (seedRes.ok) {
           resolvedMembers = defaults;
           setMembers(defaults);
           writeStorage(STORAGE_KEYS.members, defaults);
@@ -535,8 +602,9 @@ export function useGymStore() {
       writeStorage(STORAGE_KEYS.reviews, remote.reviews);
     }
 
+    setIsSyncing(false);
     return { members: resolvedMembers };
-  }, []);
+  }, [runMutation]);
 
   // Hydrate from Supabase on initial mount and whenever the browser tab regains focus
   useEffect(() => {
@@ -591,7 +659,7 @@ export function useGymStore() {
       };
 
       persistMembers((prev) => [newMember, ...prev]);
-      void supabaseMutate(
+      void runMutation(
         cfg.membersTable,
         'POST',
         '',
@@ -601,7 +669,7 @@ export function useGymStore() {
 
       return newMember;
     },
-    [persistMembers]
+    [persistMembers, runMutation]
   );
 
   const updateMember = useCallback(
@@ -630,7 +698,7 @@ export function useGymStore() {
       );
 
       if (Object.keys(dbPatch).length > 0) {
-        void supabaseMutate(
+        void runMutation(
           cfg.membersTable,
           'PATCH',
           `?id=eq.${encodeURIComponent(id)}`,
@@ -638,7 +706,7 @@ export function useGymStore() {
         );
       }
     },
-    [persistMembers]
+    [persistMembers, runMutation]
   );
 
   const renewMember = useCallback(
@@ -669,7 +737,7 @@ export function useGymStore() {
       );
 
       const cfg = getSupabaseConfig();
-      void supabaseMutate(
+      void runMutation(
         cfg.membersTable,
         'PATCH',
         `?id=eq.${encodeURIComponent(id)}`,
@@ -681,7 +749,7 @@ export function useGymStore() {
         }
       );
     },
-    [persistMembers]
+    [persistMembers, runMutation]
   );
 
   const toggleMemberFeeStatus = useCallback(
@@ -695,27 +763,27 @@ export function useGymStore() {
       );
 
       const cfg = getSupabaseConfig();
-      void supabaseMutate(
+      void runMutation(
         cfg.membersTable,
         'PATCH',
         `?id=eq.${encodeURIComponent(id)}`,
         { fee_status: nextFee }
       );
     },
-    [persistMembers]
+    [persistMembers, runMutation]
   );
 
   const deleteMember = useCallback(
     (id: string) => {
       const cfg = getSupabaseConfig();
       persistMembers((prev) => prev.filter((m) => m.id !== id));
-      void supabaseMutate(
+      void runMutation(
         cfg.membersTable,
         'DELETE',
         `?id=eq.${encodeURIComponent(id)}`
       );
     },
-    [persistMembers]
+    [persistMembers, runMutation]
   );
 
   const authenticateMember = useCallback(
@@ -746,7 +814,7 @@ export function useGymStore() {
         writeStorage(STORAGE_KEYS.enquiries, next);
         return next;
       });
-      void supabaseMutate(cfg.enquiriesTable, 'POST', '', {
+      void runMutation(cfg.enquiriesTable, 'POST', '', {
         id: record.id,
         name: record.name,
         phone: record.phone,
@@ -757,45 +825,51 @@ export function useGymStore() {
       });
       return record;
     },
-    []
+    [runMutation]
   );
 
-  const toggleEnquiryStatus = useCallback((id: string) => {
-    const target = enquiriesRef.current.find((e) => e.id === id);
-    if (!target) return;
-    const nextStatus: EnquiryStatus =
-      target.status === 'New' ? 'Contacted' : 'New';
+  const toggleEnquiryStatus = useCallback(
+    (id: string) => {
+      const target = enquiriesRef.current.find((e) => e.id === id);
+      if (!target) return;
+      const nextStatus: EnquiryStatus =
+        target.status === 'New' ? 'Contacted' : 'New';
 
-    setEnquiries((prev) => {
-      const next: TrialEnquiryRecord[] = prev.map((e) =>
-        e.id === id ? { ...e, status: nextStatus } : e
+      setEnquiries((prev) => {
+        const next: TrialEnquiryRecord[] = prev.map((e) =>
+          e.id === id ? { ...e, status: nextStatus } : e
+        );
+        writeStorage(STORAGE_KEYS.enquiries, next);
+        return next;
+      });
+
+      const cfg = getSupabaseConfig();
+      void runMutation(
+        cfg.enquiriesTable,
+        'PATCH',
+        `?id=eq.${encodeURIComponent(id)}`,
+        { status: nextStatus }
       );
-      writeStorage(STORAGE_KEYS.enquiries, next);
-      return next;
-    });
+    },
+    [runMutation]
+  );
 
-    const cfg = getSupabaseConfig();
-    void supabaseMutate(
-      cfg.enquiriesTable,
-      'PATCH',
-      `?id=eq.${encodeURIComponent(id)}`,
-      { status: nextStatus }
-    );
-  }, []);
-
-  const deleteEnquiry = useCallback((id: string) => {
-    const cfg = getSupabaseConfig();
-    setEnquiries((prev) => {
-      const next = prev.filter((e) => e.id !== id);
-      writeStorage(STORAGE_KEYS.enquiries, next);
-      return next;
-    });
-    void supabaseMutate(
-      cfg.enquiriesTable,
-      'DELETE',
-      `?id=eq.${encodeURIComponent(id)}`
-    );
-  }, []);
+  const deleteEnquiry = useCallback(
+    (id: string) => {
+      const cfg = getSupabaseConfig();
+      setEnquiries((prev) => {
+        const next = prev.filter((e) => e.id !== id);
+        writeStorage(STORAGE_KEYS.enquiries, next);
+        return next;
+      });
+      void runMutation(
+        cfg.enquiriesTable,
+        'DELETE',
+        `?id=eq.${encodeURIComponent(id)}`
+      );
+    },
+    [runMutation]
+  );
 
   const submitReview = useCallback(
     (input: {
@@ -819,7 +893,7 @@ export function useGymStore() {
         writeStorage(STORAGE_KEYS.reviews, next);
         return next;
       });
-      void supabaseMutate(cfg.reviewsTable, 'POST', '', {
+      void runMutation(cfg.reviewsTable, 'POST', '', {
         id: record.id,
         name: record.name,
         rating: record.rating,
@@ -830,7 +904,7 @@ export function useGymStore() {
       });
       return record;
     },
-    [requireReviewApproval]
+    [requireReviewApproval, runMutation]
   );
 
   const updateReviewStatus = useCallback(
@@ -841,29 +915,32 @@ export function useGymStore() {
         writeStorage(STORAGE_KEYS.reviews, next);
         return next;
       });
-      void supabaseMutate(
+      void runMutation(
         cfg.reviewsTable,
         'PATCH',
         `?id=eq.${encodeURIComponent(id)}`,
         { status }
       );
     },
-    []
+    [runMutation]
   );
 
-  const deleteReview = useCallback((id: string) => {
-    const cfg = getSupabaseConfig();
-    setReviews((prev) => {
-      const next = prev.filter((r) => r.id !== id);
-      writeStorage(STORAGE_KEYS.reviews, next);
-      return next;
-    });
-    void supabaseMutate(
-      cfg.reviewsTable,
-      'DELETE',
-      `?id=eq.${encodeURIComponent(id)}`
-    );
-  }, []);
+  const deleteReview = useCallback(
+    (id: string) => {
+      const cfg = getSupabaseConfig();
+      setReviews((prev) => {
+        const next = prev.filter((r) => r.id !== id);
+        writeStorage(STORAGE_KEYS.reviews, next);
+        return next;
+      });
+      void runMutation(
+        cfg.reviewsTable,
+        'DELETE',
+        `?id=eq.${encodeURIComponent(id)}`
+      );
+    },
+    [runMutation]
+  );
 
   const setRequireReviewApproval = useCallback((nextValue: boolean) => {
     setRequireReviewApprovalState(nextValue);
@@ -875,6 +952,8 @@ export function useGymStore() {
     enquiries,
     reviews,
     requireReviewApproval,
+    syncError,
+    isSyncing,
     refreshFromSupabase,
     addMember,
     updateMember,
